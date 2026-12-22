@@ -1,0 +1,3118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>森林拋物線 - Forest Arcshot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: "Zen Maru Gothic", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: #263d2d;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Overlays */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 30;
+            pointer-events: auto;
+            background: radial-gradient(circle at center, rgba(255, 244, 214, 0.14), rgba(24, 48, 32, 0.42));
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        /* Ghibli Storybook Parchment Cards */
+        .glass-panel {
+            width: 100%;
+            max-width: 460px;
+            background: linear-gradient(165deg, rgba(255, 252, 240, 0.96) 0%, rgba(246, 239, 218, 0.94) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 3px dashed #c7b082;
+            border-radius: 36px 28px 34px 30px / 28px 36px 30px 34px;
+            padding: 28px 24px;
+            box-shadow:
+                0 20px 46px rgba(22, 42, 26, 0.28),
+                0 0 0 7px rgba(255, 250, 236, 0.65),
+                inset 0 2px 0 rgba(255, 255, 255, 0.95);
+            text-align: center;
+            color: #2c4330;
+            transform: rotate(-0.4deg);
+        }
+        .glass-panel.wide {
+            max-width: 560px;
+            transform: rotate(0.3deg);
+        }
+
+        .title-emoji {
+            width: 84px;
+            height: 84px;
+            margin: 0 auto 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 6px 10px rgba(44, 67, 48, 0.2));
+            animation: floatSlow 3.6s ease-in-out infinite;
+        }
+        .title-emoji svg {
+            width: 100%;
+            height: 100%;
+        }
+        .diff-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .diff-icon-svg {
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .diff-icon-svg svg {
+            width: 100%;
+            height: 100%;
+        }
+        .level-icon svg {
+            width: 34px;
+            height: 34px;
+        }
+        .title-main {
+            margin: 0;
+            font-size: 34px;
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            color: #23422b;
+            text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+        }
+        .title-sub {
+            margin: 8px 0 18px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            color: #6b5e45;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .stat-chip {
+            background: rgba(255, 253, 246, 0.9);
+            border: 2px solid #d4c49e;
+            border-radius: 20px 14px 18px 16px / 14px 20px 16px 18px;
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #5c513c;
+            box-shadow: 0 3px 8px rgba(60, 50, 30, 0.08);
+        }
+        .stat-chip:nth-child(odd) { transform: rotate(-1.2deg); }
+        .stat-chip:nth-child(even) { transform: rotate(1.1deg); }
+        .stat-chip strong {
+            display: block;
+            font-size: 17px;
+            color: #26472f;
+            margin-top: 2px;
+        }
+
+        /* Difficulty Pills */
+        .diff-section-label {
+            font-size: 12px;
+            font-weight: 800;
+            color: #5c513c;
+            margin-bottom: 8px;
+            letter-spacing: 0.1em;
+        }
+        .diff-group {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .diff-btn {
+            background: rgba(255, 253, 245, 0.9);
+            border: 2px solid #d1c29f;
+            color: #3d4f3d;
+            border-radius: 999px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 800;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .diff-btn:hover {
+            background: #ffffff;
+            border-color: #9e8a64;
+            transform: translateY(-1px);
+        }
+        .diff-btn.active-easy {
+            background: linear-gradient(135deg, #74b06b 0%, #4d854b 100%);
+            border-color: #cfe8c5;
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(77, 133, 75, 0.35);
+        }
+        .diff-btn.active-normal {
+            background: linear-gradient(135deg, #e09f43 0%, #c07a28 100%);
+            border-color: #f7dfb5;
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(192, 122, 40, 0.35);
+        }
+        .diff-btn.active-hard {
+            background: linear-gradient(135deg, #d16654 0%, #a34334 100%);
+            border-color: #f5cbc4;
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(163, 67, 52, 0.35);
+        }
+
+        /* Action Buttons */
+        .btn-row {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .btn-row.horizontal {
+            flex-direction: row;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn-nature {
+            background: linear-gradient(135deg, #629c60 0%, #3d6e41 100%);
+            border: 2.5px solid #a8d49b;
+            color: #fffdf5;
+            font-family: inherit;
+            font-size: 17px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            padding: 13px 24px;
+            border-radius: 26px 20px 24px 22px / 20px 26px 22px 24px;
+            box-shadow: 0 5px 0 #2a4d2d, 0 10px 20px rgba(32, 56, 34, 0.22);
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+        }
+        .btn-nature:hover {
+            filter: brightness(1.06);
+            transform: scale(1.02) rotate(-0.8deg);
+        }
+        .btn-nature:active {
+            transform: translateY(3px) scale(0.99);
+            box-shadow: 0 2px 0 #2a4d2d, 0 4px 10px rgba(32, 56, 34, 0.2);
+        }
+        .btn-secondary {
+            background: rgba(255, 252, 240, 0.94);
+            border: 2.5px dashed #c9b995;
+            color: #3d4f3d;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            padding: 11px 20px;
+            border-radius: 22px 26px 20px 24px / 24px 20px 26px 22px;
+            cursor: pointer;
+            transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+        }
+        .btn-secondary:hover {
+            background: #ffffff;
+            border-color: #9e8a64;
+            transform: scale(1.02) rotate(0.6deg);
+        }
+        .btn-secondary:active {
+            transform: scale(0.97);
+        }
+
+        /* Level Grid */
+        .level-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-bottom: 16px;
+            text-align: left;
+        }
+        @media (min-width: 520px) {
+            .level-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .level-card {
+            background: rgba(255, 253, 245, 0.94);
+            border: 2px solid #d1c29f;
+            border-radius: 24px 18px 22px 20px / 18px 24px 20px 22px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .level-card:nth-child(odd) { transform: rotate(-0.8deg); }
+        .level-card:nth-child(even) { transform: rotate(0.8deg); }
+        .level-card:hover {
+            background: #ffffff;
+            border-color: #629c60;
+            transform: translateY(-3px) rotate(0deg) scale(1.02);
+            box-shadow: 0 8px 16px rgba(40, 62, 42, 0.14);
+        }
+        .level-card-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .level-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: #edf5e4;
+            border: 1.5px solid #c9dec0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+        .level-name {
+            font-size: 14px;
+            font-weight: 900;
+            color: #26422d;
+            letter-spacing: 0.04em;
+        }
+        .level-best {
+            font-size: 11px;
+            font-weight: 700;
+            color: #70634a;
+            margin-top: 2px;
+        }
+        .level-stars {
+            font-size: 13px;
+            letter-spacing: -1px;
+            color: #d99126;
+        }
+
+        /* HUD */
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 10px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 20;
+        }
+        .hud-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+        .hud-pill {
+            background: rgba(43, 62, 46, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(235, 222, 188, 0.45);
+            border-radius: 18px;
+            padding: 7px 13px;
+            color: #fff9eb;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            box-shadow: 0 4px 12px rgba(24, 38, 26, 0.22);
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .hud-badge {
+            background: #e8c468;
+            color: #2a3b28;
+            font-weight: 900;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        .hud-label {
+            font-size: 10px;
+            color: #d6e8c8;
+            display: block;
+            line-height: 1.1;
+        }
+        .hud-score {
+            color: #f7df8d;
+            font-size: 15px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+        .hud-diff-btn {
+            cursor: pointer;
+            font-family: inherit;
+            transition: filter 0.12s ease;
+        }
+        .hud-diff-btn:hover {
+            filter: brightness(1.12);
+        }
+        .diff-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .btn-icon {
+            background: rgba(255, 251, 238, 0.92);
+            border: 1.5px solid #d1c29f;
+            color: #2a472e;
+            border-radius: 14px;
+            width: 38px;
+            height: 38px;
+            font-size: 16px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 8px rgba(24, 38, 26, 0.16);
+            cursor: pointer;
+            transition: transform 0.12s ease, background 0.15s ease;
+        }
+        .btn-icon:hover {
+            background: #ffffff;
+            transform: scale(1.05);
+        }
+        .btn-icon:active {
+            transform: scale(0.95);
+        }
+        .btn-skip {
+            width: auto;
+            padding: 0 12px;
+            font-size: 12px;
+            font-family: inherit;
+            gap: 4px;
+        }
+
+        /* Bottom hint bar */
+        #bottom-bar {
+            position: fixed;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(43, 62, 46, 0.72);
+            color: #fff9eb;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            padding: 6px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(235, 222, 188, 0.42);
+            pointer-events: none;
+            z-index: 15;
+            white-space: nowrap;
+        }
+
+        /* Floating Language Toggle on Overlays */
+        .lang-float-btn {
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 40;
+            background: rgba(255, 251, 238, 0.94);
+            border: 2px dashed #c7b082;
+            color: #26422d;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 900;
+            padding: 7px 14px;
+            border-radius: 999px;
+            box-shadow: 0 4px 12px rgba(24, 38, 26, 0.2);
+            cursor: pointer;
+            transition: transform 0.14s ease, background 0.14s ease;
+        }
+        .lang-float-btn:hover {
+            background: #ffffff;
+            transform: scale(1.05);
+        }
+
+        /* Music Selector Pills */
+        .bgm-select {
+            background: rgba(255, 253, 245, 0.92);
+            border: 2px solid #d1c29f;
+            color: #2c4330;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 7px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.14s ease, background 0.14s ease;
+        }
+        .bgm-select:hover, .bgm-select:focus {
+            background: #ffffff;
+            border-color: #629c60;
+        }
+        .hud-bgm-btn {
+            width: auto;
+            padding: 0 11px;
+            font-size: 12px;
+            font-family: inherit;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        /* Result Screen */
+        .result-emoji {
+            font-size: 48px;
+            line-height: 1.1;
+            margin-bottom: 4px;
+        }
+        .result-stars {
+            font-size: 34px;
+            letter-spacing: 6px;
+            margin: 8px 0 14px;
+        }
+        .result-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 900;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1.5px solid #cbd5e1;
+            margin-bottom: 10px;
+        }
+        .badge-easy { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+        .badge-normal { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+        .badge-hard { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Full-viewport 2D Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Overlay Language Toggle Button -->
+    <button id="btn-lang-float" type="button" class="lang-float-btn" title="Switch Language / 切換語言">繁中</button>
+
+    <!-- In-Game Top HUD -->
+    <div id="hud" class="hidden">
+        <div class="hud-group">
+            <div class="hud-pill">
+                <span id="hud-level-badge" class="hud-badge">1</span>
+                <span id="hud-level-name">Morning Meadow</span>
+            </div>
+            <div class="hud-pill">
+                <div>
+                    <span id="hud-label-shots" class="hud-label">Shots Left</span>
+                    <span id="hud-shots"></span>
+                </div>
+            </div>
+            <div class="hud-pill">
+                <div>
+                    <span id="hud-label-score" class="hud-label">Score</span>
+                    <span id="hud-score" class="hud-score">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-group">
+            <div class="hud-pill">
+                <svg id="wind-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M13 6l6 6-6 6"/>
+                </svg>
+                <div>
+                    <span id="hud-label-wind" class="hud-label">Wind</span>
+                    <span id="hud-wind-val" style="color:#bae6fd; font-size:12px;">Calm</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-group">
+            <button id="btn-hud-diff" type="button" class="hud-pill hud-diff-btn" title="Switch Difficulty">
+                <span id="hud-diff-dot" class="diff-dot" style="background:#fbbf24;"></span>
+                <span id="hud-diff-label">Normal</span>
+            </button>
+            <button id="btn-hud-lang" type="button" class="btn-icon btn-skip" title="Switch Language / 切換語言">繁</button>
+            <button id="btn-hud-reset-shot" type="button" class="btn-icon btn-skip hidden" title="Skip Shot">↩ Skip</button>
+            <button id="btn-hud-restart" type="button" class="btn-icon" title="Restart Level">↻</button>
+            <button id="btn-hud-levels" type="button" class="btn-icon" title="Select Level">☰</button>
+            <button id="btn-hud-bgm-next" type="button" class="btn-icon hud-bgm-btn" title="Switch Ghibli Track / 切換音樂">🎼 Auto</button>
+            <button id="btn-bgm-toggle" type="button" class="btn-icon" title="Toggle Music">🎵</button>
+            <button id="btn-mute" type="button" class="btn-icon" title="Toggle SFX">🔊</button>
+        </div>
+    </div>
+
+    <!-- Bottom Control Hint -->
+    <div id="bottom-bar" class="hidden">👆 Drag back anywhere to aim, release to launch!</div>
+
+    <!-- Title Screen Overlay -->
+    <div id="screen-title" class="overlay">
+        <div class="glass-panel">
+            <div class="title-emoji" id="ui-title-logo"></div>
+            <h1 id="ui-title-main" class="title-main">Forest Arcshot</h1>
+            <p id="ui-title-sub" class="title-sub">Scenic Wildlife ・ Slingshot Adventure</p>
+
+            <div class="stats-row">
+                <div class="stat-chip">
+                    <span id="ui-label-high">High Score</span>
+                    <strong id="title-highscore">0</strong>
+                </div>
+                <div class="stat-chip">
+                    <span id="ui-label-stars">Stars</span>
+                    <strong id="title-totalstars">0 / 12</strong>
+                </div>
+            </div>
+
+            <div id="ui-diff-label" class="diff-section-label">Difficulty</div>
+            <div id="title-diff-group" class="diff-group">
+                <button type="button" class="diff-btn" data-diff="easy">🌱 Easy</button>
+                <button type="button" class="diff-btn" data-diff="normal">⚖️ Normal</button>
+                <button type="button" class="diff-btn" data-diff="hard">🔥 Master</button>
+            </div>
+
+            <div id="ui-bgm-label" class="diff-section-label">Music</div>
+            <div style="margin-bottom: 18px;">
+                <select id="title-bgm-select" class="bgm-select" aria-label="Music Track">
+                    <option value="auto">Auto (By Stage)</option>
+                </select>
+            </div>
+
+            <div class="btn-row">
+                <button id="btn-play" type="button" class="btn-nature">Play</button>
+                <button id="btn-open-levels" type="button" class="btn-secondary">Select Level</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Select Overlay -->
+    <div id="screen-levels" class="overlay hidden">
+        <div class="glass-panel wide">
+            <h2 id="ui-levels-title" style="margin:0 0 6px; font-size:24px; font-weight:900; color:#173d24;">Choose a Forest Stage</h2>
+            <p id="ui-levels-sub" style="margin:0 0 14px; font-size:12px; color:#3f6e4d; font-weight:600;">Each stage features its own scenery and soundtrack</p>
+
+            <div id="levels-diff-group" class="diff-group">
+                <button type="button" class="diff-btn" data-diff="easy">🌱 Easy</button>
+                <button type="button" class="diff-btn" data-diff="normal">⚖️ Normal</button>
+                <button type="button" class="diff-btn" data-diff="hard">🔥 Master</button>
+            </div>
+
+            <div id="level-grid" class="level-grid"></div>
+
+            <button id="btn-close-levels" type="button" class="btn-secondary" style="width:100%;">Back to Home</button>
+        </div>
+    </div>
+
+    <!-- Level Result Overlay -->
+    <div id="screen-result" class="overlay hidden">
+        <div class="glass-panel">
+            <div id="result-emoji" class="result-emoji">🎉</div>
+            <div id="result-diff-badge" class="result-badge badge-normal">⚖️ Normal</div>
+            <h2 id="result-title" style="margin:0; font-size:26px; font-weight:900; color:#173d24;">Stage Clear!</h2>
+            <p id="result-subtitle" style="margin:6px 0 0; font-size:13px; color:#3f6e4d; font-weight:600;">Well done!</p>
+            <div id="result-stars" class="result-stars">⭐⭐⭐</div>
+
+            <div class="stats-row">
+                <div class="stat-chip">
+                    <span id="ui-res-score">Score</span>
+                    <strong id="result-score">0</strong>
+                </div>
+                <div class="stat-chip">
+                    <span id="ui-res-bonus">Bonus</span>
+                    <strong id="result-bonus">+0</strong>
+                </div>
+                <div class="stat-chip">
+                    <span id="ui-res-best">Best</span>
+                    <strong id="result-best">0</strong>
+                </div>
+            </div>
+
+            <div class="btn-row horizontal">
+                <button id="btn-result-home" type="button" class="btn-secondary">Home</button>
+                <button id="btn-result-retry" type="button" class="btn-secondary">Retry</button>
+                <button id="btn-result-next" type="button" class="btn-nature">Next Stage</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // ---------- Constants ----------
+    const WORLD_W = 1200;
+    const WORLD_H = 680;
+    const GROUND_Y = 605;
+    const GRAVITY = 0.34;
+    const MAX_PULL = 148;
+    const LAUNCH_FACTOR = 0.165;
+    const STORAGE_KEY = 'forest_arcshot_save_v2';
+
+    // ---------- Procedural Web Audio Engine (SFX + BGM + Nature Ambience) ----------
+    class SoundFX {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+            this.bgmMuted = false;
+            this.lastStretchTime = 0;
+
+            this.bgmMaster = null;
+            this.bgmFilter = null;
+            this.ambienceNode = null;
+            this.ambienceGain = null;
+            this.padOscs = [];
+            this.padGain = null;
+            this.bgmTimer = null;
+            this.birdTimer = null;
+            this.currentTheme = 'morning';
+            this.overrideTrack = 'auto';
+            this.stepIndex = 0;
+            this.bgmRunning = false;
+        }
+
+        init() {
+            try {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                        this.bgmMaster = this.ctx.createGain();
+                        this.bgmMaster.gain.value = this.bgmMuted ? 0 : 0.36;
+
+                        // Warm low-pass filter to soften all BGM tones for a healing feel
+                        this.bgmFilter = this.ctx.createBiquadFilter();
+                        this.bgmFilter.type = 'lowpass';
+                        this.bgmFilter.frequency.value = 1450;
+                        this.bgmFilter.Q.value = 0.7;
+
+                        // Subtle stereo-like delay tail for ambient spaciousness
+                        const delay = this.ctx.createDelay(1.0);
+                        delay.delayTime.value = 0.36;
+                        const feedback = this.ctx.createGain();
+                        feedback.gain.value = 0.28;
+                        const delayWet = this.ctx.createGain();
+                        delayWet.gain.value = 0.24;
+
+                        this.bgmMaster.connect(this.bgmFilter);
+                        this.bgmFilter.connect(this.ctx.destination);
+                        this.bgmFilter.connect(delay);
+                        delay.connect(feedback);
+                        feedback.connect(delay);
+                        delay.connect(delayWet);
+                        delayWet.connect(this.ctx.destination);
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(function () {});
+                }
+                if (this.ctx && !this.bgmRunning && !this.bgmMuted) {
+                    this.startBGM(this.currentTheme);
+                }
+            } catch (e) {}
+        }
+
+        setSFXMuted(flag) {
+            this.muted = !!flag;
+        }
+
+        setBGMMuted(flag) {
+            this.bgmMuted = !!flag;
+            try {
+                if (this.bgmMaster && this.ctx) {
+                    const now = this.ctx.currentTime;
+                    this.bgmMaster.gain.cancelScheduledValues(now);
+                    this.bgmMaster.gain.setTargetAtTime(this.bgmMuted ? 0 : 0.36, now, 0.25);
+                }
+                if (this.bgmMuted) {
+                    this.stopTimers();
+                    this.stopAmbience();
+                    this.bgmRunning = false;
+                } else if (this.ctx) {
+                    this.startBGM(this.currentTheme);
+                }
+            } catch (e) {}
+        }
+
+        toggleMute() {
+            this.muted = !this.muted;
+            return this.muted;
+        }
+
+        toggleBGM() {
+            this.setBGMMuted(!this.bgmMuted);
+            return this.bgmMuted;
+        }
+
+        stopTimers() {
+            if (this.bgmTimer) {
+                clearInterval(this.bgmTimer);
+                this.bgmTimer = null;
+            }
+            if (this.birdTimer) {
+                clearInterval(this.birdTimer);
+                this.birdTimer = null;
+            }
+        }
+
+        stopAmbience() {
+            try {
+                if (this.ambienceNode) {
+                    this.ambienceNode.stop();
+                    this.ambienceNode.disconnect();
+                    this.ambienceNode = null;
+                }
+                if (this.ambienceGain) {
+                    this.ambienceGain.disconnect();
+                    this.ambienceGain = null;
+                }
+                for (let i = 0; i < this.padOscs.length; i++) {
+                    try {
+                        this.padOscs[i].stop();
+                        this.padOscs[i].disconnect();
+                    } catch (e) {}
+                }
+                this.padOscs = [];
+                if (this.padGain) {
+                    this.padGain.disconnect();
+                    this.padGain = null;
+                }
+            } catch (e) {}
+        }
+
+        createFilteredNoise(filterFreq, qValue, vol) {
+            if (!this.ctx || !this.bgmMaster) return;
+            try {
+                const bufferSize = this.ctx.sampleRate * 2;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                let b0 = 0, b1 = 0, b2 = 0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.997 * b0 + white * 0.029;
+                    b1 = 0.985 * b1 + white * 0.032;
+                    b2 = 0.950 * b2 + white * 0.048;
+                    data[i] = (b0 + b1 + b2 + white * 0.12) * 0.5;
+                }
+                const source = this.ctx.createBufferSource();
+                source.buffer = buffer;
+                source.loop = true;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = filterFreq;
+                filter.Q.value = qValue;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 1.2);
+
+                source.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.bgmMaster);
+                source.start();
+
+                this.ambienceNode = source;
+                this.ambienceGain = gain;
+            } catch (e) {}
+        }
+
+        createPadDrone(freqs, vol) {
+            if (!this.ctx || !this.bgmMaster) return;
+            try {
+                const padGain = this.ctx.createGain();
+                padGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+                padGain.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 1.5);
+                padGain.connect(this.bgmMaster);
+                this.padGain = padGain;
+
+                const self = this;
+                this.padOscs = freqs.map(function (f) {
+                    const osc = self.ctx.createOscillator();
+                    osc.type = 'sine';
+                    osc.frequency.value = f;
+                    osc.connect(padGain);
+                    osc.start();
+                    return osc;
+                });
+            } catch (e) {}
+        }
+
+        playBirdChirp() {
+            if (this.bgmMuted || !this.ctx || !this.bgmMaster) return;
+            try {
+                const now = this.ctx.currentTime;
+                const base = 1800 + Math.random() * 900;
+                const chirps = Math.random() > 0.45 ? 2 : 1;
+                for (let c = 0; c < chirps; c++) {
+                    const t = now + c * 0.14;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(base, t);
+                    osc.frequency.exponentialRampToValueAtTime(base * 1.38, t + 0.055);
+                    osc.frequency.exponentialRampToValueAtTime(base * 1.12, t + 0.11);
+                    gain.gain.setValueAtTime(0.001, t);
+                    gain.gain.linearRampToValueAtTime(0.055, t + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+                    osc.connect(gain);
+                    gain.connect(this.bgmMaster);
+                    osc.start(t);
+                    osc.stop(t + 0.13);
+                }
+            } catch (e) {}
+        }
+
+        playMelodyNote(freq, type, duration, vol) {
+            if (this.bgmMuted || !this.ctx || !this.bgmMaster) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const harmonic = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const harmGain = this.ctx.createGain();
+
+                // Soft piano/music-box timbre: fundamental sine + delicate triangle overtone
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                harmonic.type = 'triangle';
+                harmonic.frequency.setValueAtTime(freq * 2, now);
+
+                gain.gain.setValueAtTime(0.0008, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+                harmGain.gain.setValueAtTime(0.0005, now);
+                harmGain.gain.linearRampToValueAtTime(vol * 0.22, now + 0.02);
+                harmGain.gain.exponentialRampToValueAtTime(0.0005, now + duration * 0.45);
+
+                osc.connect(gain);
+                harmonic.connect(harmGain);
+                gain.connect(this.bgmMaster);
+                harmGain.connect(this.bgmMaster);
+
+                osc.start(now);
+                harmonic.start(now);
+                osc.stop(now + duration + 0.08);
+                harmonic.stop(now + duration * 0.5 + 0.08);
+            } catch (e) {}
+        }
+
+        playChordTone(freq, duration, vol) {
+            if (this.bgmMuted || !this.ctx || !this.bgmMaster) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.0008, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.06);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+                osc.connect(gain);
+                gain.connect(this.bgmMaster);
+                osc.start(now);
+                osc.stop(now + duration + 0.08);
+            } catch (e) {}
+        }
+
+        startBGM(themeName) {
+            const targetTheme = themeName || this.currentTheme || 'morning';
+            this.currentTheme = targetTheme;
+            if (!this.ctx || this.bgmMuted) return;
+
+            this.stopTimers();
+            this.stopAmbience();
+            this.bgmRunning = true;
+            this.stepIndex = 0;
+
+            // Ghibli / Joe Hisaishi inspired chord progressions & nostalgic melodies
+            const configs = {
+                morning: {
+                    // Bright nostalgic waltz in F major (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
+                    interval: 460,
+                    melody: [
+                        523.25, 0, 659.25, 587.33, 523.25, 440.00,
+                        493.88, 0, 587.33, 523.25, 440.00, 392.00,
+                        349.23, 0, 440.00, 523.25, 587.33, 523.25,
+                        493.88, 0, 392.00, 440.00, 523.25, 0
+                    ],
+                    chords: [
+                        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+                        [164.81, 196.00, 246.94, 293.66], // Em7
+                        [146.83, 174.61, 220.00, 261.63], // Dm7
+                        [130.81, 164.81, 196.00, 246.94]  // Cmaj7
+                    ],
+                    dur: 1.5,
+                    vol: 0.115,
+                    pad: [174.61, 261.63]
+                },
+                autumn: {
+                    // Poetic autumn melody in A minor / C major (Am7 -> Fmaj7 -> G6 -> Cmaj7)
+                    interval: 520,
+                    melody: [
+                        440.00, 523.25, 659.25, 0, 587.33, 523.25,
+                        440.00, 392.00, 440.00, 0, 523.25, 392.00,
+                        349.23, 440.00, 523.25, 0, 493.88, 440.00,
+                        392.00, 0, 329.63, 392.00, 440.00, 0
+                    ],
+                    chords: [
+                        [110.00, 164.81, 196.00, 261.63], // Am7
+                        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+                        [196.00, 246.94, 293.66, 329.63], // G6
+                        [130.81, 164.81, 196.00, 246.94]  // Cmaj7
+                    ],
+                    dur: 1.7,
+                    vol: 0.108,
+                    pad: [110.00, 164.81]
+                },
+                sunset: {
+                    // Dreamy Spirited-Away style floating chords in G major (Cmaj7 -> Bm7 -> Am7 -> Gmaj7)
+                    interval: 580,
+                    melody: [
+                        587.33, 0, 493.88, 523.25, 587.33, 659.25,
+                        587.33, 0, 493.88, 440.00, 392.00, 0,
+                        440.00, 0, 523.25, 587.33, 493.88, 440.00,
+                        392.00, 0, 493.88, 587.33, 0, 0
+                    ],
+                    chords: [
+                        [130.81, 164.81, 196.00, 246.94], // Cmaj7
+                        [123.47, 146.83, 185.00, 220.00], // Bm7
+                        [110.00, 130.81, 164.81, 196.00], // Am7
+                        [98.00,  146.83, 185.00, 246.94]  // Gmaj7
+                    ],
+                    dur: 2.0,
+                    vol: 0.105,
+                    pad: [98.00, 146.83]
+                },
+                bamboo: {
+                    // Gentle Totoro/forest spirit lullaby in D major (Gmaj7 -> F#m7 -> Em7 -> Dmaj7)
+                    interval: 500,
+                    melody: [
+                        587.33, 659.25, 739.99, 0, 587.33, 493.88,
+                        554.37, 0, 493.88, 440.00, 493.88, 0,
+                        392.00, 440.00, 493.88, 0, 587.33, 493.88,
+                        440.00, 0, 369.99, 440.00, 587.33, 0
+                    ],
+                    chords: [
+                        [196.00, 246.94, 293.66, 369.99], // Gmaj7
+                        [185.00, 220.00, 277.18, 329.63], // F#m7
+                        [164.81, 196.00, 246.94, 293.66], // Em7
+                        [146.83, 185.00, 220.00, 277.18]  // Dmaj7
+                    ],
+                    dur: 1.65,
+                    vol: 0.105,
+                    pad: [146.83, 220.00]
+                },
+                laputa: {
+                    // Sky-castle nostalgic ballad in C minor / Eb major (Cm -> Fm -> Bb7 -> Ebmaj7)
+                    interval: 560,
+                    melody: [
+                        392.00, 466.16, 523.25, 0, 466.16, 392.00,
+                        349.23, 0, 392.00, 466.16, 392.00, 0,
+                        311.13, 392.00, 466.16, 0, 523.25, 466.16,
+                        392.00, 0, 349.23, 311.13, 261.63, 0
+                    ],
+                    chords: [
+                        [130.81, 155.56, 196.00, 233.08], // Cm7
+                        [174.61, 207.65, 261.63, 311.13], // Fm7
+                        [116.54, 174.61, 207.65, 293.66], // Bb7
+                        [155.56, 196.00, 233.08, 293.66]  // Ebmaj7
+                    ],
+                    dur: 1.85,
+                    vol: 0.11,
+                    pad: [130.81, 196.00]
+                },
+                kiki: {
+                    // Breezy seaside town waltz in F major (F -> C/E -> Dm -> Bb)
+                    interval: 430,
+                    melody: [
+                        523.25, 587.33, 659.25, 0, 698.46, 659.25,
+                        587.33, 0, 523.25, 440.00, 392.00, 0,
+                        440.00, 523.25, 587.33, 0, 523.25, 440.00,
+                        466.16, 0, 440.00, 392.00, 349.23, 0
+                    ],
+                    chords: [
+                        [174.61, 220.00, 261.63, 349.23], // F
+                        [164.81, 196.00, 261.63, 329.63], // C/E
+                        [146.83, 174.61, 220.00, 293.66], // Dm
+                        [116.54, 174.61, 233.08, 293.66]  // Bbmaj7
+                    ],
+                    dur: 1.4,
+                    vol: 0.108,
+                    pad: [174.61, 220.00]
+                }
+            };
+
+            const cfg = configs[targetTheme] || configs.morning;
+            const self = this;
+
+            if (cfg.pad) {
+                this.createPadDrone(cfg.pad, 0.036);
+            }
+
+            if (targetTheme === 'morning') {
+                this.birdTimer = setInterval(function () {
+                    if (Math.random() < 0.38) self.playBirdChirp();
+                }, 4600);
+            } else if (targetTheme === 'autumn') {
+                this.createFilteredNoise(360, 1.0, 0.045);
+            } else if (targetTheme === 'bamboo') {
+                this.createFilteredNoise(440, 1.5, 0.05);
+            }
+
+            this.bgmTimer = setInterval(function () {
+                if (self.bgmMuted || !self.bgmRunning) return;
+                const step = self.stepIndex;
+
+                // Gentle arpeggiated piano/harp chord accompaniment (6 notes per bar)
+                const barIdx = Math.floor(step / 6) % cfg.chords.length;
+                const chord = cfg.chords[barIdx];
+                const arpPos = step % 6;
+                const arpMap = [0, 1, 2, 3, 2, 1];
+                const chordFreq = chord[arpMap[arpPos]];
+                self.playChordTone(chordFreq, cfg.dur * 1.15, arpPos === 0 ? 0.085 : 0.052);
+
+                // Expressive Ghibli-style lead melody
+                const mNote = cfg.melody[step % cfg.melody.length];
+                if (mNote > 0) {
+                    self.playMelodyNote(mNote, 'sine', cfg.dur, cfg.vol);
+                }
+
+                self.stepIndex++;
+            }, cfg.interval);
+        }
+
+        switchTheme(themeName) {
+            if (this.overrideTrack && this.overrideTrack !== 'auto') return;
+            if (this.currentTheme === themeName && this.bgmRunning) return;
+            this.currentTheme = themeName;
+            if (this.ctx && !this.bgmMuted) {
+                this.startBGM(themeName);
+            }
+        }
+
+        setTrackOverride(trackKey, fallbackTheme) {
+            this.overrideTrack = trackKey || 'auto';
+            const target = this.overrideTrack === 'auto' ? (fallbackTheme || 'morning') : this.overrideTrack;
+            this.currentTheme = target;
+            if (this.ctx && !this.bgmMuted) {
+                this.startBGM(target);
+            }
+        }
+
+        playStretch(powerRatio) {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                if (now - this.lastStretchTime < 0.09) return;
+                this.lastStretchTime = now;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(140 + powerRatio * 120, now);
+                osc.frequency.exponentialRampToValueAtTime(185 + powerRatio * 140, now + 0.05);
+                gain.gain.setValueAtTime(0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.065);
+            } catch (e) {}
+        }
+
+        playLaunch() {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(520, now + 0.13);
+                osc.frequency.exponentialRampToValueAtTime(160, now + 0.24);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.26);
+            } catch (e) {}
+        }
+
+        playBounce() {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.exponentialRampToValueAtTime(440, now + 0.12);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.17);
+            } catch (e) {}
+        }
+
+        playWoodHit() {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(135, now);
+                osc.frequency.exponentialRampToValueAtTime(55, now + 0.08);
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } catch (e) {}
+        }
+
+        playTargetHit(combo) {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const baseFreq = 523.25 * Math.pow(1.12, Math.min(combo - 1, 5));
+                const self = this;
+                [1, 1.25, 1.5].forEach(function (mult, i) {
+                    const osc = self.ctx.createOscillator();
+                    const gain = self.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(baseFreq * mult, now + i * 0.045);
+                    gain.gain.setValueAtTime(0.11, now + i * 0.045);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.34);
+                    osc.connect(gain);
+                    gain.connect(self.ctx.destination);
+                    osc.start(now + i * 0.045);
+                    osc.stop(now + i * 0.045 + 0.35);
+                });
+            } catch (e) {}
+        }
+
+        playWin() {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const self = this;
+                [523.25, 659.25, 783.99, 1046.5].forEach(function (f, idx) {
+                    const osc = self.ctx.createOscillator();
+                    const gain = self.ctx.createGain();
+                    osc.type = 'triangle';
+                    const t = now + idx * 0.09;
+                    osc.frequency.setValueAtTime(f, t);
+                    gain.gain.setValueAtTime(0.13, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+                    osc.connect(gain);
+                    gain.connect(self.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.52);
+                });
+            } catch (e) {}
+        }
+
+        playFail() {
+            if (this.muted || !this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const self = this;
+                [392, 349.23, 311.13].forEach(function (f, idx) {
+                    const osc = self.ctx.createOscillator();
+                    const gain = self.ctx.createGain();
+                    osc.type = 'sine';
+                    const t = now + idx * 0.14;
+                    osc.frequency.setValueAtTime(f, t);
+                    gain.gain.setValueAtTime(0.1, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+                    osc.connect(gain);
+                    gain.connect(self.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.3);
+                });
+            } catch (e) {}
+        }
+    }
+
+    const sfx = new SoundFX();
+
+    // ---------- Nature Themes ----------
+    const THEMES = {
+        morning: {
+            skyTop: '#6ec6f5',
+            skyBottom: '#dff5e1',
+            sunColor: '#fff6b3',
+            sunGlow: 'rgba(255, 240, 150, 0.48)',
+            sunPos: { x: 960, y: 120 },
+            mountainFar: '#7ea89f',
+            mountainNear: '#588c73',
+            hillBack: '#4e8a55',
+            hillFront: '#3e7844',
+            groundTop: '#5ea84f',
+            groundBody: '#3d6938',
+            leafColors: ['#8be067', '#fff29c', '#ffffff'],
+            cloudColor: 'rgba(255, 255, 255, 0.86)',
+            treeColor: '#2d6338'
+        },
+        autumn: {
+            skyTop: '#e08e5a',
+            skyBottom: '#fce2b8',
+            sunColor: '#ffe082',
+            sunGlow: 'rgba(255, 193, 7, 0.4)',
+            sunPos: { x: 240, y: 150 },
+            mountainFar: '#a1736b',
+            mountainNear: '#855346',
+            hillBack: '#b85d3b',
+            hillFront: '#8c4427',
+            groundTop: '#d47c37',
+            groundBody: '#633722',
+            leafColors: ['#e85d22', '#f7a531', '#c73822'],
+            cloudColor: 'rgba(255, 238, 214, 0.82)',
+            treeColor: '#a83c20'
+        },
+        sunset: {
+            skyTop: '#5c4d7d',
+            skyBottom: '#f4976c',
+            sunColor: '#ffd285',
+            sunGlow: 'rgba(255, 140, 90, 0.5)',
+            sunPos: { x: 640, y: 290 },
+            mountainFar: '#6b4e6e',
+            mountainNear: '#4d3a54',
+            hillBack: '#5e4352',
+            hillFront: '#3c2e38',
+            groundTop: '#7a594e',
+            groundBody: '#362729',
+            leafColors: ['#f7b267', '#f4845f', '#ffd29d'],
+            cloudColor: 'rgba(255, 199, 179, 0.65)',
+            treeColor: '#362730'
+        },
+        bamboo: {
+            skyTop: '#8db5a8',
+            skyBottom: '#e1f2eb',
+            sunColor: '#f5fff8',
+            sunGlow: 'rgba(235, 255, 245, 0.55)',
+            sunPos: { x: 880, y: 140 },
+            mountainFar: '#6d9185',
+            mountainNear: '#4c7365',
+            hillBack: '#3e6e58',
+            hillFront: '#2c5443',
+            groundTop: '#4a8c67',
+            groundBody: '#244735',
+            leafColors: ['#81c784', '#aed581', '#e8f5e9'],
+            cloudColor: 'rgba(240, 252, 247, 0.78)',
+            treeColor: '#25523b'
+        }
+    };
+
+    // ---------- 4 Scenic Levels ----------
+    const LEVELS = [
+        {
+            id: 1,
+            name: '晨曦草甸',
+            theme: 'morning',
+            icon: '🐰',
+            shots: 5,
+            wind: 0.015,
+            slingshot: { x: 185, y: 500 },
+            targets: [
+                { x: 660, y: 492, r: 28, emoji: '🐰', points: 300 },
+                { x: 860, y: 398, r: 28, emoji: '🐦', points: 400 },
+                { x: 1030, y: 525, r: 30, emoji: '🐰', points: 500 }
+            ],
+            obstacles: [
+                { x: 660, y: 528, w: 64, h: 77, kind: 'rock' },
+                { x: 860, y: 438, w: 72, h: 167, kind: 'trunk' }
+            ],
+            mushrooms: []
+        },
+        {
+            id: 2,
+            name: '金秋楓林',
+            theme: 'autumn',
+            icon: '🦊',
+            shots: 5,
+            wind: -0.038,
+            slingshot: { x: 180, y: 500 },
+            targets: [
+                { x: 600, y: 345, r: 28, emoji: '🦉', points: 350 },
+                { x: 825, y: 530, r: 30, emoji: '🦊', points: 450 },
+                { x: 1020, y: 325, r: 28, emoji: '🦉', points: 500 }
+            ],
+            obstacles: [
+                { x: 715, y: 420, w: 54, h: 185, kind: 'trunk' }
+            ],
+            mushrooms: [
+                { x: 500, r: 42, squash: 0 }
+            ]
+        },
+        {
+            id: 3,
+            name: '落日山谷',
+            theme: 'sunset',
+            icon: '🦌',
+            shots: 6,
+            wind: 0.055,
+            slingshot: { x: 175, y: 500 },
+            targets: [
+                { x: 560, y: 420, r: 28, emoji: '🐿️', points: 350 },
+                { x: 810, y: 320, r: 28, emoji: '🐿️', points: 450 },
+                { x: 980, y: 520, r: 30, emoji: '🦌', points: 550 }
+            ],
+            obstacles: [
+                { x: 685, y: 375, w: 52, h: 230, kind: 'trunk' },
+                { x: 880, y: 495, w: 58, h: 110, kind: 'rock' }
+            ],
+            mushrooms: [
+                { x: 470, r: 42, squash: 0 },
+                { x: 790, r: 40, squash: 0 }
+            ]
+        },
+        {
+            id: 4,
+            name: '迷霧竹海',
+            theme: 'bamboo',
+            icon: '🐼',
+            shots: 6,
+            wind: -0.06,
+            slingshot: { x: 175, y: 500 },
+            targets: [
+                { x: 585, y: 305, r: 28, emoji: '🐸', points: 400, moveX: 48, moveSpeed: 0.0022 },
+                { x: 815, y: 495, r: 30, emoji: '🐼', points: 500 },
+                { x: 1035, y: 365, r: 28, emoji: '🐼', points: 600 }
+            ],
+            obstacles: [
+                { x: 675, y: 405, w: 50, h: 200, kind: 'trunk' },
+                { x: 925, y: 440, w: 54, h: 165, kind: 'trunk' }
+            ],
+            mushrooms: [
+                { x: 495, r: 42, squash: 0 },
+                { x: 760, r: 38, squash: 0 }
+            ]
+        }
+    ];
+
+    // ---------- Difficulty System ----------
+    const DIFFICULTIES = {
+        easy: {
+            id: 'easy',
+            label: '悠閒',
+            icon: '🌱',
+            windMult: 0.45,
+            hitboxScale: 1.28,
+            shotDelta: 2,
+            previewSteps: 36,
+            dotColor: '#4ade80',
+            activeClass: 'active-easy',
+            badgeClass: 'badge-easy'
+        },
+        normal: {
+            id: 'normal',
+            label: '標準',
+            icon: '⚖️',
+            windMult: 1.0,
+            hitboxScale: 1.0,
+            shotDelta: 0,
+            previewSteps: 22,
+            dotColor: '#fbbf24',
+            activeClass: 'active-normal',
+            badgeClass: 'badge-normal'
+        },
+        hard: {
+            id: 'hard',
+            label: '大師',
+            icon: '🔥',
+            windMult: 1.45,
+            hitboxScale: 0.85,
+            shotDelta: -1,
+            previewSteps: 9,
+            dotColor: '#f87171',
+            activeClass: 'active-hard',
+            badgeClass: 'badge-hard'
+        }
+    };
+    const DIFF_ORDER = ['easy', 'normal', 'hard'];
+
+    // ---------- Ghibli Music Track Options ----------
+    const BGM_TRACKS = ['auto', 'morning', 'autumn', 'sunset', 'bamboo', 'laputa', 'kiki'];
+
+    // ---------- i18n Dictionary (English default, Traditional Chinese toggle) ----------
+    const I18N = {
+        en: {
+            docTitle: 'Forest Arcshot',
+            titleMain: 'Forest Arcshot',
+            titleSub: 'Scenic Wildlife ・ Slingshot Adventure',
+            highScore: 'High Score',
+            stars: 'Stars',
+            difficulty: 'Difficulty',
+            musicLabel: 'Music Track',
+            tracks: {
+                auto: 'Auto (By Stage)',
+                morning: 'Morning Waltz',
+                autumn: 'Autumn Whisper',
+                sunset: 'Spirited Dream',
+                bamboo: 'Totoro Lullaby',
+                laputa: 'Castle in the Sky',
+                kiki: 'Seaside Breeze'
+            },
+            easy: 'Easy',
+            normal: 'Normal',
+            hard: 'Master',
+            play: 'Play',
+            selectLevel: 'Select Level',
+            levelsTitle: 'Choose a Forest Stage',
+            levelsSub: 'Each stage features its own scenery and soundtrack',
+            backHome: 'Back to Home',
+            bestPrefix: 'Best: ',
+            shotsLeft: 'Shots Left',
+            score: 'Score',
+            wind: 'Wind',
+            windCalm: 'Calm',
+            windTail: 'Tailwind ',
+            windHead: 'Headwind ',
+            skipShot: '↩ Skip',
+            bottomHint: '👆 Drag back anywhere to aim, release to launch!',
+            stageClear: 'Stage Clear!',
+            winPerfect: 'Perfect forest sharpshooter!',
+            winGood: 'Great job! Keep exploring!',
+            outOfShots: 'Out of Shots!',
+            failHint: 'Try adjusting your angle or watching the wind~',
+            bonus: 'Bonus',
+            best: 'Best',
+            home: 'Home',
+            retry: 'Retry',
+            nextStage: 'Next Stage',
+            bouncePopup: 'Bounce!',
+            comboPrefix: 'Combo x',
+            langToggleFloat: '繁中',
+            langToggleHud: '繁',
+            levels: { 1: 'Morning Meadow', 2: 'Autumn Maples', 3: 'Sunset Valley', 4: 'Misty Bamboo' }
+        },
+        zh: {
+            docTitle: '森林拋物線 - Forest Arcshot',
+            titleMain: '森林拋物線',
+            titleSub: '動物大自然風景・彈弓拋物線冒險',
+            highScore: '最高分數',
+            stars: '收集星星',
+            difficulty: '選擇難度',
+            musicLabel: '背景音樂',
+            tracks: {
+                auto: '自動（跟隨關卡）',
+                morning: '晨曦圓舞曲',
+                autumn: '秋日私語',
+                sunset: '千尋夢境',
+                bamboo: '龍貓搖籃曲',
+                laputa: '天空之城',
+                kiki: '魔女海風'
+            },
+            easy: '悠閒',
+            normal: '標準',
+            hard: '大師',
+            play: '開始遊戲',
+            selectLevel: '選擇關卡',
+            levelsTitle: '選擇森林關卡',
+            levelsSub: '每關都有專屬大自然風景同背景音樂',
+            backHome: '返回主頁',
+            bestPrefix: '最高分：',
+            shotsLeft: '剩餘次數',
+            score: '分數',
+            wind: '風向風力',
+            windCalm: '無風',
+            windTail: '順風 ',
+            windHead: '逆風 ',
+            skipShot: '↩ 重射',
+            bottomHint: '👆 喺畫面任意位置向後拉動瞄準，放開即發射松果！',
+            stageClear: '關卡完成！',
+            winPerfect: '完美的森林神射手！',
+            winGood: '太棒了，繼續前進吧！',
+            outOfShots: '次數用完了！',
+            failHint: '試著調整角度或留意風向喔～',
+            bonus: '剩餘獎勵',
+            best: '關卡最佳',
+            home: '主頁',
+            retry: '重玩本關',
+            nextStage: '下一關',
+            bouncePopup: '彈跳！',
+            comboPrefix: '連擊 x',
+            langToggleFloat: 'EN',
+            langToggleHud: 'EN',
+            levels: { 1: '晨曦草甸', 2: '金秋楓林', 3: '落日山谷', 4: '迷霧竹海' }
+        }
+    };
+
+    // ---------- Safe localStorage ----------
+    function loadSave() {
+        try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    return {
+                        highScore: Number(parsed.highScore) || 0,
+                        stars: parsed.stars && typeof parsed.stars === 'object' ? parsed.stars : {},
+                        bestByLevel: parsed.bestByLevel && typeof parsed.bestByLevel === 'object' ? parsed.bestByLevel : {},
+                        difficulty: DIFFICULTIES[parsed.difficulty] ? parsed.difficulty : 'normal',
+                        lang: parsed.lang === 'zh' ? 'zh' : 'en',
+                        bgmTrack: BGM_TRACKS.indexOf(parsed.bgmTrack) !== -1 ? parsed.bgmTrack : 'auto',
+                        sfxMuted: !!parsed.sfxMuted,
+                        bgmMuted: !!parsed.bgmMuted
+                    };
+                }
+            }
+        } catch (e) {}
+        return {
+            highScore: 0,
+            stars: {},
+            bestByLevel: {},
+            difficulty: 'normal',
+            lang: 'en',
+            bgmTrack: 'auto',
+            sfxMuted: false,
+            bgmMuted: false
+        };
+    }
+
+    function persistSave(data) {
+        try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {}
+    }
+
+    // ---------- Game State ----------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const saveData = loadSave();
+    let currentLang = saveData.lang || 'en';
+    let currentBgmTrack = saveData.bgmTrack || 'auto';
+    let currentDifficulty = saveData.difficulty;
+    let currentLevelIdx = 0;
+    let state = 'title'; // 'title' | 'levels' | 'playing' | 'level_clear' | 'game_over'
+    let score = 0;
+    let combo = 0;
+    let shotsLeft = 5;
+    let wind = 0;
+    let targets = [];
+    let obstacles = [];
+    let mushrooms = [];
+    let particles = [];
+    let floatingTexts = [];
+    let ambientLeaves = [];
+    let clouds = [];
+
+    let slingshot = { x: 185, y: 500 };
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let dragCurrent = { x: 0, y: 0 };
+    let activeProj = null;
+    let shotTrail = [];
+    let screenShake = 0;
+    let waitEndTimer = 0;
+
+    let viewScale = 1;
+    let viewOffsetX = 0;
+    let viewOffsetY = 0;
+    let loopStarted = false;
+
+    function t(key) {
+        const dict = I18N[currentLang] || I18N.en;
+        return dict[key] !== undefined ? dict[key] : (I18N.en[key] || key);
+    }
+
+    // ---------- Overlay Helper ----------
+    function showOverlay(name) {
+        document.getElementById('screen-title').classList.toggle('hidden', name !== 'title');
+        document.getElementById('screen-levels').classList.toggle('hidden', name !== 'levels');
+        document.getElementById('screen-result').classList.toggle('hidden', name !== 'result');
+
+        const inGame = name === 'none';
+        document.getElementById('hud').classList.toggle('hidden', !inGame);
+        document.getElementById('bottom-bar').classList.toggle('hidden', !inGame);
+        document.getElementById('btn-lang-float').classList.toggle('hidden', inGame);
+    }
+
+    // ---------- Ghibli Hand-Drawn SVG Icons (for Title Logo, Difficulty & Level Cards) ----------
+    function getGhibliSVG(kind) {
+        const ink = '#4a3728';
+        switch (kind) {
+            case '🦊':
+                return '<svg viewBox="0 0 64 64" fill="none">' +
+                    '<circle cx="32" cy="34" r="28" fill="#fff9ea" stroke="' + ink + '" stroke-width="2.4"/>' +
+                    '<path d="M16 28 L20 10 L30 22 Z" fill="#d96b38" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+                    '<path d="M48 28 L44 10 L34 22 Z" fill="#d96b38" stroke="' + ink + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+                    '<ellipse cx="32" cy="36" rx="18" ry="14" fill="#e87a43" stroke="' + ink + '" stroke-width="2.2"/>' +
+                    '<ellipse cx="23" cy="42" rx="8" ry="5.5" fill="#fff7e8"/>' +
+                    '<ellipse cx="41" cy="42" rx="8" ry="5.5" fill="#fff7e8"/>' +
+                    '<circle cx="24" cy="34" r="2.4" fill="' + ink + '"/><circle cx="23.2" cy="33.2" r="0.9" fill="#fff"/>' +
+                    '<circle cx="40" cy="34" r="2.4" fill="' + ink + '"/><circle cx="39.2" cy="33.2" r="0.9" fill="#fff"/>' +
+                    '<ellipse cx="18" cy="38" rx="3" ry="1.6" fill="#eb8680" opacity="0.55"/>' +
+                    '<ellipse cx="46" cy="38" rx="3" ry="1.6" fill="#eb8680" opacity="0.55"/>' +
+                    '<circle cx="32" cy="41" r="2.2" fill="' + ink + '"/>' +
+                '</svg>';
+            case '🐰':
+                return '<svg viewBox="0 0 64 64" fill="none">' +
+                    '<circle cx="32" cy="34" r="28" fill="#fff9ea" stroke="' + ink + '" stroke-width="2.4"/>' +
+                    '<ellipse cx="23" cy="18" rx="5" ry="13" transform="rotate(-10 23 18)" fill="#f7efe3" stroke="' + ink + '" stroke-width="2.2"/>' +
+                    '<ellipse cx="41" cy="18" rx="5" ry="13" transform="rotate(10 41 18)" fill="#f7efe3" stroke="' + ink + '" stroke-width="2.2"/>' +
+                    '<ellipse cx="23" cy="18" rx="2.2" ry="8" transform="rotate(-10 23 18)" fill="#e8a8a8"/>' +
+                    '<ellipse cx="41" cy="18" rx="2.2" ry="8" transform="rotate(10 41 18)" fill="#e8a8a8"/>' +
+                    '<ellipse cx="32" cy="38" rx="17" ry="14" fill="#fff9f0" stroke="' + ink + '" stroke-width="2.2"/>' +
+                    '<circle cx="25" cy="36" r="2.3" fill="' + ink + '"/><circle cx="39" cy="36" r="2.3" fill="' + ink + '"/>' +
+                    '<ellipse cx="19" cy="40" rx="3" ry="1.6" fill="#eb8680" opacity="0.55"/>' +
+                    '<ellipse cx="45" cy="40" rx="3" ry="1.6" fill="#eb8680" opacity="0.55"/>' +
+                    '<circle cx="32" cy="40" r="2" fill="#d98a8c"/>' +
+                '</svg>';
+            case '🦌':
+                return '<svg viewBox="0 0 64 64" fill="none">' +
+                    '<circle cx="32" cy="34" r="28" fill="#fff9ea" stroke="' + ink + '" stroke-width="2.4"/>' +
+                    '<path d="M24 24 L17 11 M20 17 L13 15 M40 24 L47 11 M44 17 L51 15" stroke="#7a5436" stroke-width="2.8" stroke-linecap="round"/>' +
+                    '<ellipse cx="32" cy="37" rx="16" ry="14" fill="#c48a5a" stroke="' + ink + '" stroke-width="2.2"/>' +
+                    '<circle cx="25" cy="35" r="2.3" fill="' + ink + '"/><circle cx="39" cy="35" r="2.3" fill="' + ink + '"/>' +
+                    '<ellipse cx="19" cy="39" rx="3" ry="1.6" fill="#eb8680" opacity="0.55"/>' +
+                    '<ellipse cx="45" cy="39" rx="3" ry="1.6" fill="#eb8680" opacity="0.55"/>' +
+                    '<circle cx="32" cy="42" r="2.4" fill="' + ink + '"/>' +
+                '</svg>';
+            case '🐼':
+                return '<svg viewBox="0 0 64 64" fill="none">' +
+                    '<circle cx="32" cy="34" r="28" fill="#fff9ea" stroke="' + ink + '" stroke-width="2.4"/>' +
+                    '<circle cx="19" cy="21" r="6" fill="#474340" stroke="' + ink + '" stroke-width="2.2"/>' +
+                    '<circle cx="45" cy="21" r="6" fill="#474340" stroke="' + ink + '" stroke-width="2.2"/>' +
+                    '<ellipse cx="32" cy="37" rx="17" ry="14" fill="#fffaf0" stroke="' + ink + '" stroke-width="2.2"/>' +
+                    '<ellipse cx="24" cy="35" rx="4.5" ry="3.5" transform="rotate(-15 24 35)" fill="#474340"/>' +
+                    '<ellipse cx="40" cy="35" rx="4.5" ry="3.5" transform="rotate(15 40 35)" fill="#474340"/>' +
+                    '<circle cx="24.5" cy="34.5" r="1.4" fill="#fff"/><circle cx="39.5" cy="34.5" r="1.4" fill="#fff"/>' +
+                    '<circle cx="32" cy="41" r="2" fill="' + ink + '"/>' +
+                '</svg>';
+            case 'easy':
+                // Ghibli sprouting seed spirit (Kodama-inspired sprout)
+                return '<svg viewBox="0 0 32 32" fill="none">' +
+                    '<path d="M16 26 L16 14" stroke="' + ink + '" stroke-width="2.4" stroke-linecap="round"/>' +
+                    '<path d="M16 16 C8 16 6 9 6 7 C11 7 15 10 16 16 Z" fill="#82b876" stroke="' + ink + '" stroke-width="1.8" stroke-linejoin="round"/>' +
+                    '<path d="M16 14 C23 14 26 8 26 5 C21 5 17 8 16 14 Z" fill="#9fd18f" stroke="' + ink + '" stroke-width="1.8" stroke-linejoin="round"/>' +
+                '</svg>';
+            case 'normal':
+                // Ghibli woodland acorn
+                return '<svg viewBox="0 0 32 32" fill="none">' +
+                    '<ellipse cx="16" cy="18" rx="9" ry="10" fill="#e8be7a" stroke="' + ink + '" stroke-width="2"/>' +
+                    '<ellipse cx="16" cy="11" rx="10" ry="5" fill="#7d5232" stroke="' + ink + '" stroke-width="2"/>' +
+                    '<circle cx="13" cy="18" r="1.5" fill="' + ink + '"/><circle cx="19" cy="18" r="1.5" fill="' + ink + '"/>' +
+                '</svg>';
+            case 'hard':
+                // Calcifer-inspired Ghibli flame spirit
+                return '<svg viewBox="0 0 32 32" fill="none">' +
+                    '<path d="M16 3 C20 9 26 12 26 20 C26 25.5 21.5 29 16 29 C10.5 29 6 25.5 6 20 C6 14 11 11 12 7 C13 9 14 10 16 3 Z" fill="#e87a43" stroke="' + ink + '" stroke-width="2" stroke-linejoin="round"/>' +
+                    '<circle cx="12.5" cy="20" r="2.2" fill="#fffdf7" stroke="' + ink + '" stroke-width="1.2"/>' +
+                    '<circle cx="19.5" cy="20" r="2.2" fill="#fffdf7" stroke="' + ink + '" stroke-width="1.2"/>' +
+                    '<circle cx="12.5" cy="20" r="0.9" fill="' + ink + '"/><circle cx="19.5" cy="20" r="0.9" fill="' + ink + '"/>' +
+                '</svg>';
+            default:
+                return kind;
+        }
+    }
+
+    // ---------- Apply Language ----------
+    function applyLanguage() {
+        document.documentElement.lang = currentLang === 'zh' ? 'zh-Hant' : 'en';
+        document.title = t('docTitle');
+
+        const titleLogo = document.getElementById('ui-title-logo');
+        if (titleLogo) titleLogo.innerHTML = getGhibliSVG('🦊');
+
+        document.getElementById('ui-title-main').textContent = t('titleMain');
+        document.getElementById('ui-title-sub').textContent = t('titleSub');
+        document.getElementById('ui-label-high').textContent = t('highScore');
+        document.getElementById('ui-label-stars').textContent = t('stars');
+        document.getElementById('ui-diff-label').textContent = t('difficulty');
+        document.getElementById('ui-bgm-label').textContent = t('musicLabel');
+        document.getElementById('btn-play').textContent = t('play');
+        document.getElementById('btn-open-levels').textContent = t('selectLevel');
+
+        document.getElementById('ui-levels-title').textContent = t('levelsTitle');
+        document.getElementById('ui-levels-sub').textContent = t('levelsSub');
+        document.getElementById('btn-close-levels').textContent = t('backHome');
+
+        document.getElementById('hud-label-shots').textContent = t('shotsLeft');
+        document.getElementById('hud-label-score').textContent = t('score');
+        document.getElementById('hud-label-wind').textContent = t('wind');
+        document.getElementById('btn-hud-reset-shot').textContent = t('skipShot');
+        document.getElementById('bottom-bar').textContent = t('bottomHint');
+
+        document.getElementById('ui-res-score').textContent = t('score');
+        document.getElementById('ui-res-bonus').textContent = t('bonus');
+        document.getElementById('ui-res-best').textContent = t('best');
+        document.getElementById('btn-result-home').textContent = t('home');
+        document.getElementById('btn-result-retry').textContent = t('retry');
+
+        document.getElementById('btn-lang-float').textContent = t('langToggleFloat');
+        document.getElementById('btn-hud-lang').textContent = t('langToggleHud');
+
+        document.querySelectorAll('.diff-btn').forEach(function (btn) {
+            const key = btn.getAttribute('data-diff');
+            const diff = DIFFICULTIES[key];
+            if (diff) {
+                btn.innerHTML = '<span class="diff-icon-svg">' + getGhibliSVG(key) + '</span><span>' + t(key) + '</span>';
+            }
+        });
+
+        updateDifficultyUI();
+        updateBGMUI();
+        updateHUD();
+        if (!document.getElementById('screen-levels').classList.contains('hidden')) {
+            buildLevelGrid();
+        }
+    }
+
+    function updateBGMUI() {
+        const selectEl = document.getElementById('title-bgm-select');
+        const tracksDict = (I18N[currentLang] && I18N[currentLang].tracks) || I18N.en.tracks;
+        if (selectEl) {
+            selectEl.innerHTML = '';
+            BGM_TRACKS.forEach(function (key) {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = tracksDict[key] || key;
+                if (key === currentBgmTrack) opt.selected = true;
+                selectEl.appendChild(opt);
+            });
+        }
+        const hudBtn = document.getElementById('btn-hud-bgm-next');
+        if (hudBtn) {
+            hudBtn.textContent = '🎼 ' + (tracksDict[currentBgmTrack] || currentBgmTrack);
+        }
+    }
+
+    function setBGMTrack(trackKey) {
+        if (BGM_TRACKS.indexOf(trackKey) === -1) return;
+        currentBgmTrack = trackKey;
+        saveData.bgmTrack = trackKey;
+        persistSave(saveData);
+        const lvl = LEVELS[currentLevelIdx] || LEVELS[0];
+        sfx.setTrackOverride(trackKey, lvl.theme);
+        updateBGMUI();
+    }
+
+    function toggleLanguage() {
+        currentLang = currentLang === 'en' ? 'zh' : 'en';
+        saveData.lang = currentLang;
+        persistSave(saveData);
+        applyLanguage();
+    }
+
+    // ---------- Canvas Sizing ----------
+    function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(rect.width || window.innerWidth || 800, 320);
+        const height = Math.max(rect.height || window.innerHeight || 600, 240);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const scaleX = width / WORLD_W;
+        const scaleY = height / WORLD_H;
+        viewScale = Math.min(scaleX, scaleY);
+        viewOffsetX = (width - WORLD_W * viewScale) / 2;
+        viewOffsetY = height - WORLD_H * viewScale;
+    }
+
+    function clientToWorld(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: (clientX - rect.left - viewOffsetX) / viewScale,
+            y: (clientY - rect.top - viewOffsetY) / viewScale
+        };
+    }
+
+    // ---------- Ambient Setup ----------
+    function initAmbient(theme) {
+        clouds = [];
+        for (let i = 0; i < 6; i++) {
+            clouds.push({
+                x: Math.random() * WORLD_W,
+                y: 65 + Math.random() * 175,
+                scale: 0.72 + Math.random() * 0.7,
+                speed: 0.14 + Math.random() * 0.2
+            });
+        }
+        ambientLeaves = [];
+        for (let i = 0; i < 18; i++) {
+            ambientLeaves.push({
+                x: Math.random() * WORLD_W,
+                y: Math.random() * GROUND_Y,
+                vx: (Math.random() - 0.5) * 0.55,
+                vy: 0.5 + Math.random() * 0.65,
+                rot: Math.random() * Math.PI * 2,
+                rotSpeed: (Math.random() - 0.5) * 0.04,
+                size: 5 + Math.random() * 4.5,
+                color: theme.leafColors[Math.floor(Math.random() * theme.leafColors.length)]
+            });
+        }
+    }
+
+    // ---------- Preview Scene on Title Screen ----------
+    function loadSceneObjects(idx) {
+        const lvl = LEVELS[idx];
+        const diff = DIFFICULTIES[currentDifficulty];
+        slingshot = { x: lvl.slingshot.x, y: lvl.slingshot.y };
+        targets = lvl.targets.map(function (t) {
+            return {
+                x: t.x,
+                baseX: t.x,
+                y: t.y,
+                r: Math.round(t.r * diff.hitboxScale),
+                emoji: t.emoji,
+                points: t.points,
+                moveX: t.moveX || 0,
+                moveSpeed: t.moveSpeed || 0,
+                alive: true,
+                bobOffset: Math.random() * Math.PI * 2
+            };
+        });
+        obstacles = lvl.obstacles.map(function (o) {
+            return { x: o.x, y: o.y, w: o.w, h: o.h, kind: o.kind };
+        });
+        mushrooms = lvl.mushrooms.map(function (m) {
+            return { x: m.x, r: m.r, squash: 0 };
+        });
+        initAmbient(THEMES[lvl.theme]);
+    }
+
+    // ---------- Start Level ----------
+    function startLevel(idx) {
+        currentLevelIdx = Math.max(0, Math.min(idx, LEVELS.length - 1));
+        const lvl = LEVELS[currentLevelIdx];
+        const diff = DIFFICULTIES[currentDifficulty];
+
+        isDragging = false;
+        shotsLeft = Math.max(2, lvl.shots + diff.shotDelta);
+        wind = lvl.wind * diff.windMult;
+        score = 0;
+        combo = 0;
+        activeProj = null;
+        shotTrail = [];
+        waitEndTimer = 0;
+        particles = [];
+        floatingTexts = [];
+
+        loadSceneObjects(currentLevelIdx);
+        sfx.switchTheme(lvl.theme);
+        state = 'playing';
+
+        updateDifficultyUI();
+        updateHUD();
+        showOverlay('none');
+    }
+
+    // ---------- Difficulty & UI Helpers ----------
+    function setDifficulty(diffKey, restartIfPlaying) {
+        if (!DIFFICULTIES[diffKey]) return;
+        currentDifficulty = diffKey;
+        saveData.difficulty = diffKey;
+        persistSave(saveData);
+        updateDifficultyUI();
+        if (restartIfPlaying && state === 'playing') {
+            startLevel(currentLevelIdx);
+        }
+    }
+
+    function updateDifficultyUI() {
+        const diff = DIFFICULTIES[currentDifficulty];
+        const pills = document.querySelectorAll('#title-diff-group .diff-btn, #levels-diff-group .diff-btn');
+        pills.forEach(function (btn) {
+            const key = btn.getAttribute('data-diff');
+            btn.classList.remove('active-easy', 'active-normal', 'active-hard');
+            if (key === currentDifficulty) {
+                btn.classList.add(diff.activeClass);
+            }
+        });
+        const hudDot = document.getElementById('hud-diff-dot');
+        const hudLabel = document.getElementById('hud-diff-label');
+        if (hudDot) hudDot.style.backgroundColor = diff.dotColor;
+        if (hudLabel) hudLabel.textContent = t(currentDifficulty);
+    }
+
+    function refreshTitleStats() {
+        document.getElementById('title-highscore').textContent = saveData.highScore || 0;
+        const vals = Object.values(saveData.stars);
+        let totalStars = 0;
+        for (let i = 0; i < vals.length; i++) {
+            totalStars += Number(vals[i] || 0);
+        }
+        document.getElementById('title-totalstars').textContent = totalStars + ' / ' + (LEVELS.length * 3);
+    }
+
+    function buildLevelGrid() {
+        const grid = document.getElementById('level-grid');
+        grid.innerHTML = '';
+        LEVELS.forEach(function (lvl, idx) {
+            const stars = saveData.stars[lvl.id] || 0;
+            const best = saveData.bestByLevel[lvl.id] || 0;
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'level-card';
+            const starStr = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+            const lvlName = I18N[currentLang].levels[lvl.id] || lvl.name;
+            card.innerHTML =
+                '<div class="level-card-left">' +
+                    '<div class="level-icon">' + getGhibliSVG(lvl.icon) + '</div>' +
+                    '<div>' +
+                        '<div class="level-name">' + lvl.id + '. ' + lvlName + '</div>' +
+                        '<div class="level-best">' + t('bestPrefix') + best + '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="level-stars">' + starStr + '</div>';
+            card.addEventListener('click', function () {
+                sfx.init();
+                startLevel(idx);
+            });
+            grid.appendChild(card);
+        });
+    }
+
+    function updateHUD() {
+        const lvl = LEVELS[currentLevelIdx];
+        document.getElementById('hud-level-badge').textContent = lvl.id;
+        document.getElementById('hud-level-name').textContent = I18N[currentLang].levels[lvl.id] || lvl.name;
+        document.getElementById('hud-score').textContent = score;
+        updateDifficultyUI();
+
+        const shotsEl = document.getElementById('hud-shots');
+        shotsEl.textContent = '🌰'.repeat(Math.max(0, shotsLeft));
+
+        const windVal = document.getElementById('hud-wind-val');
+        const windArrow = document.getElementById('wind-arrow');
+        if (Math.abs(wind) < 0.008) {
+            windVal.textContent = t('windCalm');
+            windArrow.style.opacity = '0.35';
+            windArrow.style.transform = 'rotate(0deg)';
+        } else {
+            const mag = Math.round(Math.abs(wind) * 100);
+            windVal.textContent = (wind > 0 ? t('windTail') : t('windHead')) + mag;
+            windArrow.style.opacity = '1';
+            windArrow.style.transform = wind > 0 ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+
+        document.getElementById('btn-hud-reset-shot').classList.toggle('hidden', !activeProj);
+    }
+
+    // ---------- Particles & Popups ----------
+    function spawnBurst(x, y, colors, count) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 1.5 + Math.random() * 5;
+            particles.push({
+                x: x,
+                y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 1.5,
+                size: 3 + Math.random() * 4.5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                life: 1,
+                decay: 0.02 + Math.random() * 0.02
+            });
+        }
+    }
+
+    function addPopup(x, y, text, color) {
+        floatingTexts.push({
+            x: x,
+            y: y,
+            text: text,
+            color: color || '#ffe066',
+            life: 1,
+            vy: -1.4
+        });
+    }
+
+    // ---------- Slingshot Input ----------
+    function getPullVector() {
+        let dx = dragCurrent.x - dragStart.x;
+        let dy = dragCurrent.y - dragStart.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > MAX_PULL) {
+            dx = (dx / dist) * MAX_PULL;
+            dy = (dy / dist) * MAX_PULL;
+        }
+        return { dx: dx, dy: dy, dist: Math.min(dist, MAX_PULL) };
+    }
+
+    function startDrag(clientX, clientY) {
+        if (state !== 'playing' || activeProj || shotsLeft <= 0) return;
+        sfx.init();
+        const pos = clientToWorld(clientX, clientY);
+        isDragging = true;
+        dragStart = pos;
+        dragCurrent = pos;
+    }
+
+    function moveDrag(clientX, clientY) {
+        if (!isDragging || state !== 'playing') return;
+        dragCurrent = clientToWorld(clientX, clientY);
+        const pull = getPullVector();
+        sfx.playStretch(pull.dist / MAX_PULL);
+    }
+
+    function endDrag() {
+        if (!isDragging || state !== 'playing') return;
+        isDragging = false;
+        const pull = getPullVector();
+        if (pull.dist > 16) {
+            activeProj = {
+                x: slingshot.x + pull.dx * 0.55,
+                y: slingshot.y + pull.dy * 0.55,
+                vx: -pull.dx * LAUNCH_FACTOR,
+                vy: -pull.dy * LAUNCH_FACTOR,
+                r: 17,
+                rot: 0,
+                age: 0
+            };
+            shotsLeft--;
+            combo = 0;
+            shotTrail = [];
+            sfx.playLaunch();
+            updateHUD();
+        }
+    }
+
+    canvas.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) return;
+        startDrag(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', function (e) {
+        moveDrag(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', function () {
+        endDrag();
+    });
+
+    canvas.addEventListener('touchstart', function (e) {
+        if (e.touches.length > 0) {
+            e.preventDefault();
+            startDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: false });
+    window.addEventListener('touchmove', function (e) {
+        if (isDragging && e.touches.length > 0) {
+            e.preventDefault();
+            moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: false });
+    window.addEventListener('touchend', function () {
+        endDrag();
+    });
+    window.addEventListener('touchcancel', function () {
+        endDrag();
+    });
+
+    // ---------- Update ----------
+    function update(now) {
+        const lvl = LEVELS[currentLevelIdx];
+        const theme = THEMES[lvl.theme];
+        const windDrift = wind * 14;
+
+        for (let i = 0; i < clouds.length; i++) {
+            const c = clouds[i];
+            c.x += c.speed + windDrift * 0.22;
+            if (c.x > WORLD_W + 140) c.x = -140;
+            if (c.x < -140) c.x = WORLD_W + 140;
+        }
+        for (let i = 0; i < ambientLeaves.length; i++) {
+            const leaf = ambientLeaves[i];
+            leaf.x += leaf.vx + windDrift * 0.75 + Math.sin(now * 0.002 + leaf.rot) * 0.28;
+            leaf.y += leaf.vy;
+            leaf.rot += leaf.rotSpeed;
+            if (leaf.y > GROUND_Y) {
+                leaf.y = -15;
+                leaf.x = Math.random() * WORLD_W;
+            }
+            if (leaf.x > WORLD_W + 20) leaf.x = -20;
+            if (leaf.x < -20) leaf.x = WORLD_W + 20;
+        }
+
+        for (let i = 0; i < targets.length; i++) {
+            const t = targets[i];
+            if (t.moveX) {
+                t.x = t.baseX + Math.sin(now * t.moveSpeed + t.bobOffset) * t.moveX;
+            }
+        }
+
+        for (let i = 0; i < mushrooms.length; i++) {
+            mushrooms[i].squash *= 0.85;
+        }
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - 0.6);
+
+        if (activeProj) {
+            activeProj.age++;
+            activeProj.vx += wind;
+            activeProj.vy += GRAVITY;
+            activeProj.x += activeProj.vx;
+            activeProj.y += activeProj.vy;
+            activeProj.rot += activeProj.vx * 0.04;
+
+            if (activeProj.age % 2 === 0) {
+                shotTrail.push({ x: activeProj.x, y: activeProj.y });
+                if (shotTrail.length > 26) shotTrail.shift();
+            }
+
+            // Bouncy Mushrooms
+            for (let i = 0; i < mushrooms.length; i++) {
+                const m = mushrooms[i];
+                const capY = GROUND_Y - 34;
+                const dist = Math.hypot(activeProj.x - m.x, activeProj.y - capY);
+                if (dist < m.r + activeProj.r && activeProj.vy > 0) {
+                    activeProj.y = capY - (m.r * 0.5 + activeProj.r);
+                    activeProj.vy = -Math.max(Math.abs(activeProj.vy) * 0.92, 13);
+                    activeProj.vx *= 1.04;
+                    m.squash = 1;
+                    screenShake = 4;
+                    sfx.playBounce();
+                    spawnBurst(m.x, capY, ['#ff6b6b', '#fff5b8', '#ffffff'], 10);
+                    addPopup(m.x, capY - 26, t('bouncePopup'), '#ffda79');
+                }
+            }
+
+            // Obstacles
+            for (let i = 0; i < obstacles.length; i++) {
+                const o = obstacles[i];
+                const closestX = Math.max(o.x - o.w / 2, Math.min(activeProj.x, o.x + o.w / 2));
+                const closestY = Math.max(o.y, Math.min(activeProj.y, o.y + o.h));
+                const dx = activeProj.x - closestX;
+                const dy = activeProj.y - closestY;
+                const dist = Math.hypot(dx, dy);
+                if (dist < activeProj.r) {
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        activeProj.vx = -activeProj.vx * 0.48;
+                        activeProj.x += dx > 0 ? (activeProj.r - dist) : -(activeProj.r - dist);
+                    } else {
+                        activeProj.vy = -activeProj.vy * 0.48;
+                        activeProj.y += dy > 0 ? (activeProj.r - dist) : -(activeProj.r - dist);
+                    }
+                    screenShake = 5;
+                    sfx.playWoodHit();
+                    spawnBurst(closestX, closestY, ['#c4a484', '#8b5e34', '#d9d9d9'], 8);
+                }
+            }
+
+            // Targets
+            for (let i = 0; i < targets.length; i++) {
+                const t = targets[i];
+                if (!t.alive) continue;
+                const bobY = t.y + Math.sin(now * 0.003 + t.bobOffset) * 5;
+                if (Math.hypot(activeProj.x - t.x, activeProj.y - bobY) < activeProj.r + t.r) {
+                    t.alive = false;
+                    combo++;
+                    const gain = t.points + (combo - 1) * 150;
+                    score += gain;
+                    screenShake = 7;
+                    sfx.playTargetHit(combo);
+                    spawnBurst(t.x, bobY, ['#ffd700', '#ff9f43', '#fff5b8'].concat(theme.leafColors), 24);
+                    addPopup(t.x, bobY - 22, combo > 1 ? (t('comboPrefix') + combo + '! +' + gain) : ('+' + gain), '#ffe066');
+                    updateHUD();
+                }
+            }
+
+            // Ground
+            if (activeProj.y + activeProj.r > GROUND_Y) {
+                activeProj.y = GROUND_Y - activeProj.r;
+                activeProj.vy = -activeProj.vy * 0.42;
+                activeProj.vx *= 0.78;
+                if (Math.abs(activeProj.vy) > 2.2) {
+                    sfx.playWoodHit();
+                    spawnBurst(activeProj.x, GROUND_Y, [theme.groundTop, '#d4b483'], 6);
+                }
+            }
+
+            const speed = Math.hypot(activeProj.vx, activeProj.vy);
+            if (activeProj.x > WORLD_W + 120 || activeProj.x < -120 || activeProj.age > 320 || (activeProj.y >= GROUND_Y - activeProj.r - 2 && speed < 0.7)) {
+                activeProj = null;
+                updateHUD();
+            }
+        }
+
+        if (state === 'playing') {
+            const allCleared = targets.every(function (t) { return !t.alive; });
+            if (allCleared) {
+                waitEndTimer++;
+                if (waitEndTimer > 42) finishLevel(true);
+            } else if (!activeProj && shotsLeft <= 0) {
+                waitEndTimer++;
+                if (waitEndTimer > 36) finishLevel(false);
+            } else {
+                waitEndTimer = 0;
+            }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.16;
+            p.life -= p.decay;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const ft = floatingTexts[i];
+            ft.y += ft.vy;
+            ft.life -= 0.018;
+            if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+    }
+
+    function finishLevel(won) {
+        const lvl = LEVELS[currentLevelIdx];
+        const diff = DIFFICULTIES[currentDifficulty];
+        const totalLevelShots = Math.max(2, lvl.shots + diff.shotDelta);
+        const bonus = won ? shotsLeft * 250 : 0;
+        const total = score + bonus;
+
+        const resBadge = document.getElementById('result-diff-badge');
+        resBadge.textContent = diff.icon + ' ' + t(currentDifficulty);
+        resBadge.className = 'result-badge ' + diff.badgeClass;
+
+        if (won) {
+            state = 'level_clear';
+            sfx.playWin();
+            const ratio = shotsLeft / totalLevelShots;
+            const earnedStars = ratio >= 0.4 ? 3 : (ratio >= 0.18 ? 2 : 1);
+
+            saveData.stars[lvl.id] = Math.max(saveData.stars[lvl.id] || 0, earnedStars);
+            saveData.bestByLevel[lvl.id] = Math.max(saveData.bestByLevel[lvl.id] || 0, total);
+            if (total > (saveData.highScore || 0)) saveData.highScore = total;
+            persistSave(saveData);
+            refreshTitleStats();
+
+            document.getElementById('result-emoji').textContent = earnedStars === 3 ? '🏆' : '🎉';
+            document.getElementById('result-title').textContent = t('stageClear');
+            document.getElementById('result-subtitle').textContent = earnedStars === 3 ? t('winPerfect') : t('winGood');
+            document.getElementById('result-stars').innerHTML = '⭐'.repeat(earnedStars) + '<span style="opacity:0.25">' + '⭐'.repeat(3 - earnedStars) + '</span>';
+            const nextBtn = document.getElementById('btn-result-next');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = currentLevelIdx < LEVELS.length - 1 ? t('nextStage') : t('backHome');
+        } else {
+            state = 'game_over';
+            sfx.playFail();
+            document.getElementById('result-emoji').textContent = '🍃';
+            document.getElementById('result-title').textContent = t('outOfShots');
+            document.getElementById('result-subtitle').textContent = t('failHint');
+            document.getElementById('result-stars').innerHTML = '<span style="opacity:0.25">⭐⭐⭐</span>';
+            document.getElementById('btn-result-next').classList.add('hidden');
+        }
+
+        document.getElementById('result-score').textContent = score;
+        document.getElementById('result-bonus').textContent = '+' + bonus;
+        document.getElementById('result-best').textContent = saveData.bestByLevel[lvl.id] || total;
+        showOverlay('result');
+    }
+
+    // ---------- Drawing ----------
+    function draw(now) {
+        const rect = canvas.getBoundingClientRect();
+        const width = rect.width || window.innerWidth || 800;
+        const height = rect.height || window.innerHeight || 600;
+        const lvl = LEVELS[currentLevelIdx];
+        const theme = THEMES[lvl.theme];
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+        skyGrad.addColorStop(0, theme.skyTop);
+        skyGrad.addColorStop(1, theme.skyBottom);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.save();
+        const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.5 : 0;
+        const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.5 : 0;
+        ctx.translate(viewOffsetX + shakeX, viewOffsetY + shakeY);
+        ctx.scale(viewScale, viewScale);
+
+        // Sun glow
+        const sunGrad = ctx.createRadialGradient(theme.sunPos.x, theme.sunPos.y, 18, theme.sunPos.x, theme.sunPos.y, 130);
+        sunGrad.addColorStop(0, theme.sunColor);
+        sunGrad.addColorStop(0.4, theme.sunGlow);
+        sunGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sunGrad;
+        ctx.beginPath();
+        ctx.arc(theme.sunPos.x, theme.sunPos.y, 130, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clouds
+        ctx.fillStyle = theme.cloudColor;
+        for (let i = 0; i < clouds.length; i++) {
+            const c = clouds[i];
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.scale(c.scale, c.scale);
+            ctx.beginPath();
+            ctx.arc(0, 0, 26, 0, Math.PI * 2);
+            ctx.arc(28, -10, 32, 0, Math.PI * 2);
+            ctx.arc(60, 0, 24, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Mountains
+        drawMountainLayer(theme.mountainFar, [[0, 500], [180, 320], [390, 440], [620, 280], [860, 430], [1080, 310], [1200, 420]]);
+        drawMountainLayer(theme.mountainNear, [[0, 510], [260, 360], [500, 470], [740, 330], [980, 450], [1200, 380]]);
+
+        drawHills(theme, now);
+
+        // Ground
+        ctx.fillStyle = theme.groundBody;
+        ctx.fillRect(-400, GROUND_Y, WORLD_W + 800, 400);
+        ctx.fillStyle = theme.groundTop;
+        ctx.fillRect(-400, GROUND_Y - 8, WORLD_W + 800, 22);
+
+        // Obstacles
+        for (let i = 0; i < obstacles.length; i++) drawObstacle(obstacles[i]);
+
+        // Bouncy Mushrooms
+        for (let i = 0; i < mushrooms.length; i++) drawMushroom(mushrooms[i]);
+
+        // Animal Targets
+        for (let i = 0; i < targets.length; i++) {
+            if (targets[i].alive) drawTarget(targets[i], now);
+        }
+
+        // Slingshot Back
+        drawSlingshot(false);
+
+        // Trajectory Preview
+        if (isDragging && state === 'playing' && !activeProj) {
+            drawTrajectoryPreview();
+        }
+
+        // Shot Trail
+        if (shotTrail.length > 1) {
+            for (let i = 0; i < shotTrail.length; i++) {
+                const p = shotTrail[i];
+                const alpha = (i / shotTrail.length) * 0.55;
+                ctx.fillStyle = 'rgba(255, 250, 210, ' + alpha + ')';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 2 + (i / shotTrail.length) * 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Projectile
+        if (activeProj) {
+            drawAcorn(activeProj.x, activeProj.y, activeProj.r, activeProj.rot);
+        } else if (shotsLeft > 0) {
+            const pull = isDragging ? getPullVector() : { dx: 0, dy: 0 };
+            drawAcorn(slingshot.x + pull.dx * 0.55, slingshot.y + pull.dy * 0.55, 17, 0);
+        }
+
+        // Slingshot Front
+        drawSlingshot(true);
+
+        // Falling leaves
+        for (let i = 0; i < ambientLeaves.length; i++) {
+            const leaf = ambientLeaves[i];
+            ctx.save();
+            ctx.translate(leaf.x, leaf.y);
+            ctx.rotate(leaf.rot);
+            ctx.fillStyle = leaf.color;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, leaf.size, leaf.size * 0.45, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Particles
+        for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating Score Popups
+        for (let i = 0; i < floatingTexts.length; i++) {
+            const ft = floatingTexts[i];
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, ft.life);
+            ctx.font = '900 22px "PingFang TC", "Microsoft JhengHei", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(20, 40, 22, 0.78)';
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        }
+
+        ctx.restore();
+    }
+
+    function drawMountainLayer(color, pts) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(-400, GROUND_Y);
+        for (let i = 0; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.lineTo(WORLD_W + 400, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    function drawHills(theme, now) {
+        ctx.fillStyle = theme.hillBack;
+        ctx.beginPath();
+        ctx.moveTo(-400, GROUND_Y);
+        ctx.quadraticCurveTo(220, 470, 580, 560);
+        ctx.quadraticCurveTo(920, 460, WORLD_W + 400, 560);
+        ctx.lineTo(WORLD_W + 400, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        const treePositions = [70, 125, 320, 410, 545, 760, 1020, 1120];
+        ctx.fillStyle = theme.treeColor;
+        for (let i = 0; i < treePositions.length; i++) {
+            const tx = treePositions[i];
+            const h = 48 + (i % 3) * 18;
+            const sway = Math.sin(now * 0.0018 + i) * 3.5;
+            ctx.beginPath();
+            ctx.moveTo(tx + sway, GROUND_Y - h - 18);
+            ctx.lineTo(tx - 20, GROUND_Y - 6);
+            ctx.lineTo(tx + 20, GROUND_Y - 6);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.fillStyle = theme.hillFront;
+        ctx.beginPath();
+        ctx.moveTo(-400, GROUND_Y);
+        ctx.quadraticCurveTo(300, 540, 680, 595);
+        ctx.quadraticCurveTo(1000, 535, WORLD_W + 400, 595);
+        ctx.lineTo(WORLD_W + 400, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    function drawObstacle(o) {
+        ctx.save();
+        if (o.kind === 'rock') {
+            ctx.fillStyle = '#6c757d';
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(o.x - o.w / 2, o.y, o.w, o.h, [18, 18, 4, 4]);
+            } else {
+                ctx.rect(o.x - o.w / 2, o.y, o.w, o.h);
+            }
+            ctx.fill();
+            ctx.fillStyle = '#8b959e';
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(o.x - o.w / 2 + 6, o.y + 6, o.w * 0.45, o.h * 0.65, 10);
+            } else {
+                ctx.rect(o.x - o.w / 2 + 6, o.y + 6, o.w * 0.45, o.h * 0.65);
+            }
+            ctx.fill();
+        } else {
+            ctx.fillStyle = '#6e472b';
+            ctx.fillRect(o.x - o.w / 2, o.y, o.w, o.h);
+            ctx.fillStyle = '#8a5a36';
+            ctx.fillRect(o.x - o.w / 2 + 6, o.y + 6, 10, o.h - 12);
+            ctx.fillStyle = '#5a9e4b';
+            ctx.fillRect(o.x - o.w / 2 - 4, o.y - 6, o.w + 8, 16);
+        }
+        ctx.restore();
+    }
+
+    function drawMushroom(m) {
+        ctx.save();
+        const sy = 1 - m.squash * 0.25;
+        const sx = 1 + m.squash * 0.2;
+        ctx.translate(m.x, GROUND_Y);
+        ctx.scale(sx, sy);
+
+        ctx.fillStyle = '#f5e6ca';
+        ctx.fillRect(-14, -34, 28, 36);
+
+        ctx.fillStyle = '#e04f4f';
+        ctx.beginPath();
+        ctx.ellipse(0, -32, m.r, 24, 0, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fff9db';
+        ctx.beginPath();
+        ctx.arc(-16, -40, 6, 0, Math.PI * 2);
+        ctx.arc(4, -46, 5, 0, Math.PI * 2);
+        ctx.arc(20, -38, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawTarget(t, now) {
+        const bobY = t.y + Math.sin(now * 0.003 + t.bobOffset) * 5;
+        ctx.save();
+        ctx.translate(t.x, bobY);
+
+        // Soft watercolor aura
+        ctx.fillStyle = 'rgba(255, 248, 224, 0.42)';
+        ctx.beginPath();
+        ctx.arc(0, 0, t.r + 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ghibli parchment medallion frame
+        ctx.fillStyle = '#fff9ea';
+        ctx.strokeStyle = '#6b5338';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, t.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner delicate rim
+        ctx.strokeStyle = 'rgba(217, 167, 74, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, t.r - 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Hand-drawn Ghibli-style animal illustration
+        drawGhibliAnimal(t.emoji, t.r * 0.72, now + t.bobOffset * 400);
+        ctx.restore();
+    }
+
+    function drawGhibliAnimal(kind, s, time) {
+        const ink = '#4a3728';
+        const blush = 'rgba(235, 134, 128, 0.55)';
+        const blink = Math.sin(time * 0.0017) > 0.96;
+
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        function drawEyes(y, spread, r) {
+            ctx.fillStyle = ink;
+            if (blink) {
+                ctx.strokeStyle = ink;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-spread - r, y);
+                ctx.quadraticCurveTo(-spread, y + 3, -spread + r, y);
+                ctx.moveTo(spread - r, y);
+                ctx.quadraticCurveTo(spread, y + 3, spread + r, y);
+                ctx.stroke();
+            } else {
+                [-spread, spread].forEach(function (ex) {
+                    ctx.beginPath();
+                    ctx.arc(ex, y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#fffdf7';
+                    ctx.beginPath();
+                    ctx.arc(ex - r * 0.35, y - r * 0.35, r * 0.38, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = ink;
+                });
+            }
+            ctx.fillStyle = blush;
+            ctx.beginPath();
+            ctx.ellipse(-spread - r * 0.9, y + r * 1.15, r * 0.85, r * 0.45, 0, 0, Math.PI * 2);
+            ctx.ellipse(spread + r * 0.9, y + r * 1.15, r * 0.85, r * 0.45, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        if (kind === '🐰') {
+            // Ears
+            ctx.fillStyle = '#f7efe3';
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(-s * 0.38, -s * 0.82, s * 0.2, s * 0.56, -0.18, 0, Math.PI * 2);
+            ctx.ellipse(s * 0.38, -s * 0.82, s * 0.2, s * 0.56, 0.18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#e8a8a8';
+            ctx.beginPath();
+            ctx.ellipse(-s * 0.38, -s * 0.82, s * 0.09, s * 0.34, -0.18, 0, Math.PI * 2);
+            ctx.ellipse(s * 0.38, -s * 0.82, s * 0.09, s * 0.34, 0.18, 0, Math.PI * 2);
+            ctx.fill();
+            // Head
+            ctx.fillStyle = '#fff9f0';
+            ctx.beginPath();
+            ctx.ellipse(0, s * 0.14, s * 0.72, s * 0.62, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            drawEyes(s * 0.06, s * 0.3, s * 0.11);
+            // Nose & smile
+            ctx.fillStyle = '#d98a8c';
+            ctx.beginPath();
+            ctx.arc(0, s * 0.24, s * 0.08, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (kind === '🦊') {
+            // Ears
+            ctx.fillStyle = '#d96b38';
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-s * 0.75, -s * 0.15);
+            ctx.lineTo(-s * 0.52, -s * 0.96);
+            ctx.lineTo(-s * 0.05, -s * 0.42);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(s * 0.75, -s * 0.15);
+            ctx.lineTo(s * 0.52, -s * 0.96);
+            ctx.lineTo(s * 0.05, -s * 0.42);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Face
+            ctx.fillStyle = '#e87a43';
+            ctx.beginPath();
+            ctx.ellipse(0, s * 0.12, s * 0.78, s * 0.62, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Cream cheeks
+            ctx.fillStyle = '#fff7e8';
+            ctx.beginPath();
+            ctx.ellipse(-s * 0.35, s * 0.38, s * 0.36, s * 0.24, -0.2, 0, Math.PI * 2);
+            ctx.ellipse(s * 0.35, s * 0.38, s * 0.36, s * 0.24, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+            drawEyes(s * 0.05, s * 0.32, s * 0.1);
+            ctx.fillStyle = ink;
+            ctx.beginPath();
+            ctx.arc(0, s * 0.34, s * 0.09, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (kind === '🦉') {
+            // Feather tufts
+            ctx.fillStyle = '#8c694a';
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(0, s * 0.06, s * 0.74, s * 0.74, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Eye discs
+            ctx.fillStyle = '#f7ebd5';
+            ctx.beginPath();
+            ctx.arc(-s * 0.29, -s * 0.06, s * 0.3, 0, Math.PI * 2);
+            ctx.arc(s * 0.29, -s * 0.06, s * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            drawEyes(-s * 0.06, s * 0.29, s * 0.12);
+            // Beak
+            ctx.fillStyle = '#e6a13c';
+            ctx.beginPath();
+            ctx.moveTo(-s * 0.12, s * 0.15);
+            ctx.lineTo(s * 0.12, s * 0.15);
+            ctx.lineTo(0, s * 0.38);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        } else if (kind === '🐦') {
+            // Plump Ghibli songbird
+            ctx.fillStyle = '#6b9ac4';
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(0, s * 0.1, s * 0.72, s * 0.64, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#f7efe1';
+            ctx.beginPath();
+            ctx.ellipse(0, s * 0.35, s * 0.45, s * 0.34, 0, 0, Math.PI * 2);
+            ctx.fill();
+            drawEyes(-s * 0.04, s * 0.28, s * 0.1);
+            ctx.fillStyle = '#f0a843';
+            ctx.beginPath();
+            ctx.moveTo(s * 0.42, s * 0.02);
+            ctx.lineTo(s * 0.85, s * 0.12);
+            ctx.lineTo(s * 0.42, s * 0.22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        } else if (kind === '🐿️') {
+            // Squirrel
+            ctx.fillStyle = '#b87646';
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(-s * 0.56, -s * 0.52, s * 0.24, 0, Math.PI * 2);
+            ctx.arc(s * 0.56, -s * 0.52, s * 0.24, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(0, s * 0.12, s * 0.72, s * 0.62, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            drawEyes(s * 0.04, s * 0.3, s * 0.11);
+            ctx.fillStyle = '#f5d7b5';
+            ctx.beginPath();
+            ctx.ellipse(0, s * 0.36, s * 0.34, s * 0.22, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (kind === '🦌') {
+            // Antlers
+            ctx.strokeStyle = '#7a5436';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-s * 0.28, -s * 0.42);
+            ctx.lineTo(-s * 0.56, -s * 0.95);
+            ctx.moveTo(-s * 0.42, -s * 0.68);
+            ctx.lineTo(-s * 0.74, -s * 0.76);
+            ctx.moveTo(s * 0.28, -s * 0.42);
+            ctx.lineTo(s * 0.56, -s * 0.95);
+            ctx.moveTo(s * 0.42, -s * 0.68);
+            ctx.lineTo(s * 0.74, -s * 0.76);
+            ctx.stroke();
+            // Head
+            ctx.fillStyle = '#c48a5a';
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(0, s * 0.14, s * 0.68, s * 0.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            drawEyes(s * 0.06, s * 0.3, s * 0.11);
+            ctx.fillStyle = '#4a3728';
+            ctx.beginPath();
+            ctx.arc(0, s * 0.35, s * 0.1, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (kind === '🐸') {
+            // Forest spirit frog
+            ctx.fillStyle = '#7eb07d';
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(-s * 0.42, -s * 0.38, s * 0.28, 0, Math.PI * 2);
+            ctx.arc(s * 0.42, -s * 0.38, s * 0.28, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(0, s * 0.16, s * 0.78, s * 0.56, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            drawEyes(-s * 0.34, s * 0.42, s * 0.11);
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, s * 0.22, s * 0.32, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+        } else {
+            // Totoro-inspired soft panda
+            ctx.fillStyle = '#474340';
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(-s * 0.56, -s * 0.46, s * 0.26, 0, Math.PI * 2);
+            ctx.arc(s * 0.56, -s * 0.46, s * 0.26, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fffaf0';
+            ctx.beginPath();
+            ctx.ellipse(0, s * 0.14, s * 0.74, s * 0.62, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Eye patches
+            ctx.fillStyle = '#474340';
+            ctx.beginPath();
+            ctx.ellipse(-s * 0.3, s * 0.08, s * 0.2, s * 0.15, -0.25, 0, Math.PI * 2);
+            ctx.ellipse(s * 0.3, s * 0.08, s * 0.2, s * 0.15, 0.25, 0, Math.PI * 2);
+            ctx.fill();
+            drawEyes(s * 0.06, s * 0.3, s * 0.09);
+        }
+
+        ctx.restore();
+    }
+
+    function drawSlingshot(frontLayer) {
+        const x = slingshot.x;
+        const y = slingshot.y;
+        const pull = isDragging ? getPullVector() : { dx: 0, dy: 0 };
+        const px = x + pull.dx * 0.55;
+        const py = y + pull.dy * 0.55;
+
+        ctx.lineCap = 'round';
+        if (!frontLayer) {
+            if (!activeProj && shotsLeft > 0) {
+                ctx.strokeStyle = '#4a2e16';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(x - 16, y - 4);
+                ctx.lineTo(px, py);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#5c3a21';
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.moveTo(x, GROUND_Y);
+            ctx.lineTo(x, y + 36);
+            ctx.lineTo(x - 16, y - 6);
+            ctx.stroke();
+        } else {
+            if (!activeProj && shotsLeft > 0) {
+                ctx.strokeStyle = '#4a2e16';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(x + 16, y - 4);
+                ctx.lineTo(px, py);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#754c29';
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.moveTo(x, y + 36);
+            ctx.lineTo(x + 16, y - 6);
+            ctx.stroke();
+        }
+    }
+
+    function drawTrajectoryPreview() {
+        const pull = getPullVector();
+        if (pull.dist < 16) return;
+
+        const diff = DIFFICULTIES[currentDifficulty];
+        const steps = diff.previewSteps;
+
+        let simX = slingshot.x + pull.dx * 0.55;
+        let simY = slingshot.y + pull.dy * 0.55;
+        let simVx = -pull.dx * LAUNCH_FACTOR;
+        let simVy = -pull.dy * LAUNCH_FACTOR;
+
+        for (let i = 0; i < steps; i++) {
+            simVx += wind;
+            simVy += GRAVITY;
+            simX += simVx;
+            simY += simVy;
+            if (i % 2 === 0) {
+                const alpha = 1 - i / steps;
+                ctx.fillStyle = 'rgba(255, 255, 255, ' + (alpha * 0.92) + ')';
+                ctx.beginPath();
+                ctx.arc(simX, simY, Math.max(2.2, 4.8 - i * 0.08), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            if (simY > GROUND_Y) break;
+        }
+    }
+
+    function drawAcorn(x, y, r, rot) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+
+        // Soft glow
+        ctx.fillStyle = 'rgba(255, 246, 206, 0.45)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Nut body
+        ctx.fillStyle = '#e8be7a';
+        ctx.strokeStyle = '#5c3f28';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 3, r * 0.86, r * 0.96, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cap
+        ctx.fillStyle = '#7d5232';
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.42, r * 0.96, r * 0.44, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cute eyes on acorn
+        ctx.fillStyle = '#4a3728';
+        ctx.beginPath();
+        ctx.arc(-r * 0.28, r * 0.25, 2.3, 0, Math.PI * 2);
+        ctx.arc(r * 0.28, r * 0.25, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    // ---------- Main Loop ----------
+    function gameLoop(now) {
+        update(now);
+        draw(now);
+        requestAnimationFrame(gameLoop);
+    }
+
+    // ---------- Bind UI ----------
+    function bindUI() {
+        const diffBtns = document.querySelectorAll('#title-diff-group .diff-btn, #levels-diff-group .diff-btn');
+        diffBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                sfx.init();
+                setDifficulty(btn.getAttribute('data-diff'), false);
+            });
+        });
+
+        document.getElementById('btn-hud-diff').addEventListener('click', function () {
+            sfx.init();
+            const nextIdx = (DIFF_ORDER.indexOf(currentDifficulty) + 1) % DIFF_ORDER.length;
+            setDifficulty(DIFF_ORDER[nextIdx], true);
+        });
+
+        document.getElementById('btn-lang-float').addEventListener('click', toggleLanguage);
+        document.getElementById('btn-hud-lang').addEventListener('click', toggleLanguage);
+
+        document.getElementById('btn-play').addEventListener('click', function () {
+            sfx.init();
+            startLevel(0);
+        });
+
+        document.getElementById('btn-open-levels').addEventListener('click', function () {
+            sfx.init();
+            buildLevelGrid();
+            showOverlay('levels');
+        });
+
+        document.getElementById('btn-close-levels').addEventListener('click', function () {
+            showOverlay('title');
+        });
+
+        document.getElementById('btn-hud-levels').addEventListener('click', function () {
+            buildLevelGrid();
+            showOverlay('levels');
+        });
+
+        document.getElementById('btn-hud-restart').addEventListener('click', function () {
+            sfx.init();
+            startLevel(currentLevelIdx);
+        });
+
+        document.getElementById('btn-hud-reset-shot').addEventListener('click', function () {
+            if (activeProj) {
+                activeProj = null;
+                updateHUD();
+            }
+        });
+
+        document.getElementById('btn-bgm-toggle').addEventListener('click', function (e) {
+            sfx.init();
+            const bgmMuted = sfx.toggleBGM();
+            saveData.bgmMuted = bgmMuted;
+            persistSave(saveData);
+            e.currentTarget.textContent = bgmMuted ? '🔇' : '🎵';
+            e.currentTarget.title = bgmMuted ? '開啟背景音樂' : '關閉背景音樂';
+        });
+
+        document.getElementById('title-bgm-select').addEventListener('change', function (e) {
+            sfx.init();
+            setBGMTrack(e.target.value);
+        });
+
+        document.getElementById('btn-hud-bgm-next').addEventListener('click', function () {
+            sfx.init();
+            const nextIdx = (BGM_TRACKS.indexOf(currentBgmTrack) + 1) % BGM_TRACKS.length;
+            setBGMTrack(BGM_TRACKS[nextIdx]);
+        });
+
+        document.getElementById('btn-result-home').addEventListener('click', function () {
+            refreshTitleStats();
+            showOverlay('title');
+        });
+
+        document.getElementById('btn-result-retry').addEventListener('click', function () {
+            sfx.init();
+            startLevel(currentLevelIdx);
+        });
+
+        document.getElementById('btn-result-next').addEventListener('click', function () {
+            sfx.init();
+            if (currentLevelIdx < LEVELS.length - 1) {
+                startLevel(currentLevelIdx + 1);
+            } else {
+                refreshTitleStats();
+                showOverlay('title');
+            }
+        });
+    }
+
+    // ---------- Safe Init ----------
+    function initApp() {
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        sfx.setSFXMuted(saveData.sfxMuted);
+        sfx.setBGMMuted(saveData.bgmMuted);
+        sfx.overrideTrack = currentBgmTrack;
+        const bgmBtn = document.getElementById('btn-bgm-toggle');
+        const sfxBtn = document.getElementById('btn-mute');
+        if (bgmBtn) {
+            bgmBtn.textContent = saveData.bgmMuted ? '🔇' : '🎵';
+            bgmBtn.title = saveData.bgmMuted ? '開啟背景音樂' : '關閉背景音樂';
+        }
+        if (sfxBtn) {
+            sfxBtn.textContent = saveData.sfxMuted ? '🔇' : '🔊';
+            sfxBtn.title = saveData.sfxMuted ? '開啟音效' : '關閉音效';
+        }
+
+        loadSceneObjects(0);
+        bindUI();
+        applyLanguage();
+        refreshTitleStats();
+        showOverlay('title');
+
+        if (!loopStarted) {
+            loopStarted = true;
+            requestAnimationFrame(gameLoop);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+        initApp();
+    }
+})();
+</script>
+</body>
+</html>
